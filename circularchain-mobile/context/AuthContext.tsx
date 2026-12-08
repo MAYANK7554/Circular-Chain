@@ -6,7 +6,8 @@ import {
   User,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signOut as firebaseSignOut
+  signOut as firebaseSignOut,
+  sendEmailVerification,
 } from 'firebase/auth';
 
 // Define the shape of the data and functions in our context
@@ -40,6 +41,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setLoading(true);
     try {
       const result = await createUserWithEmailAndPassword(auth, email, password);
+      // The API only accepts verified email addresses.
+      await sendEmailVerification(result.user);
       return result;
     } catch (error) {
       throw error;

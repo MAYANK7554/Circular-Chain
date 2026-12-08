@@ -9,14 +9,11 @@ import {
   KeyboardAvoidingView, 
   Platform,
   ScrollView,
-  Dimensions
 } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-
-const { width, height } = Dimensions.get('window');
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -140,7 +137,7 @@ export default function LoginScreen() {
             </TouchableOpacity>
 
             <View style={styles.signupContainer}>
-              <Text style={styles.signupText}>Don't have an account? </Text>
+              <Text style={styles.signupText}>{"Don't have an account? "}</Text>
               <Link href="/signup" style={styles.signupLink}>
                 <Text style={styles.signupLinkText}>Sign Up</Text>
               </Link>

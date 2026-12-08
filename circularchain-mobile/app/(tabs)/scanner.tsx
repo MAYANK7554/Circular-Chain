@@ -17,12 +17,12 @@ import {
 import { CameraView, Camera } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
-import axios from 'axios';
+import { api, errorMessage } from '../../lib/api';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 
-const { width, height } = Dimensions.get('window');
+const { height } = Dimensions.get('window');
 
 export default function ScannerScreen() {
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
@@ -32,7 +32,7 @@ export default function ScannerScreen() {
   const [productHistory, setProductHistory] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-  const scanTimeoutRef = useRef<number | null>(null);
+  const scanTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { user } = useAuth();
   const pulseAnimation = useRef(new Animated.Value(1)).current;
   const fadeAnimation = useRef(new Animated.Value(0)).current;
@@ -76,20 +76,9 @@ export default function ScannerScreen() {
   const registerProduct = async (productId: string) => {
     setIsLoading(true);
     try {
-      console.log('Sending request to backend:', { productID: productId, scannedBy: user?.email });
-      
-      const response = await axios.post('http://192.168.1.6:3001/api/returns', {
-        productID: productId,
-        scannedBy: user?.email?.toLowerCase()
-      }, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        timeout: 10000
-      });
+      // The server takes the owner from the signed-in account's verified token.
+      await api.post('/returns', { productID: productId, source: 'mobile' });
 
-      console.log('Backend response:', response.data);
-      
       // Show success animation
       Alert.alert(
         'Success! ✅',
@@ -108,10 +97,9 @@ export default function ScannerScreen() {
         ]
       );
     } catch (error) {
-      console.error("Error connecting to backend:", error);
       Alert.alert(
         'Registration Failed ❌',
-        'Could not register product. Please check your connection and try again.',
+        errorMessage(error, 'Could not register product. Please check your connection and try again.'),
         [
           {
             text: 'Try Again',
@@ -128,15 +116,9 @@ export default function ScannerScreen() {
   const viewProductHistory = async (productId: string) => {
     setIsLoading(true);
     try {
-      console.log('Fetching product history for:', productId);
-      
-      const response = await axios.get('http://192.168.1.6:3001/api/returns', { timeout: 10000 })
-      .catch(error => {
-        console.log('Axios error:', error.message, error.config?.url);
-      });
+      const response = await api.get('/returns', { params: { productID: productId } });
+      const product = response.data[0];
 
-      const product = response.data.find((p: any) => p.productID === productId);
-      
       if (product) {
         setProductHistory(product);
         setShowHistory(true);
@@ -154,10 +136,9 @@ export default function ScannerScreen() {
         );
       }
     } catch (error) {
-      console.error("Error fetching product history:", error);
       Alert.alert(
         'Fetch Failed ❌',
-        'Could not fetch product history. Please check your connection and try again.',
+        errorMessage(error, 'Could not fetch product history. Please check your connection and try again.'),
         [
           {
             text: 'Try Again',
@@ -175,7 +156,6 @@ export default function ScannerScreen() {
   const handleBarcodeScanned = ({ data }: { data: string }) => {
     if (scanned) return;
     
-    console.log('QR Code scanned:', data);
     setScanned(true);
     
     if (scanTimeoutRef.current) {
@@ -280,7 +260,7 @@ export default function ScannerScreen() {
           style={styles.permissionContainer}
         >
           <View style={styles.permissionContent}>
-            <Ionicons name="camera-off" size={80} color="#EF4444" />
+            <Ionicons name="videocam-off" size={80} color="#EF4444" />
             <Text style={styles.permissionTitle}>Camera Access Required</Text>
             <Text style={styles.permissionText}>
               CircularChain needs camera access to scan QR codes and register products.
