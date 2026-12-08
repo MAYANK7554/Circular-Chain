@@ -501,3 +501,34 @@ describe('real firebase-admin wiring', () => {
     await assert.rejects(verify('not-a-jwt'), (err) => String(err.code).startsWith('auth/'));
   });
 });
+
+describe('Firebase credentials from separate variables', () => {
+  const { loadConfig } = require('../src/config');
+  const crypto = require('crypto');
+  const pem = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const asPasted = `"${pem.replace(/\n/g, '\\n')}"`; // as copied from the JSON file: quoted, literal \n
+
+  test('FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY build a service account and select Firestore', () => {
+    const config = loadConfig({
+      NODE_ENV: 'production',
+      FIREBASE_PROJECT_ID: 'circular-chain-6769e',
+      FIREBASE_CLIENT_EMAIL: 'svc@circular-chain-6769e.iam.gserviceaccount.com',
+      FIREBASE_PRIVATE_KEY: asPasted,
+    });
+    assert.equal(config.firebase.serviceAccountError, null);
+    assert.equal(config.storage, 'firestore');
+    assert.equal(config.firebase.serviceAccount.private_key, pem);
+    const { cert } = require('firebase-admin/app');
+    assert.doesNotThrow(() => cert(config.firebase.serviceAccount));
+  });
+
+  test('only one of the two variables is a clear configuration error', () => {
+    const config = loadConfig({ NODE_ENV: 'production', FIREBASE_PRIVATE_KEY: asPasted });
+    assert.match(config.firebase.serviceAccountError, /FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY/);
+  });
+
+  test('something that is not a key is rejected', () => {
+    const config = loadConfig({ FIREBASE_CLIENT_EMAIL: 'a@b.c', FIREBASE_PRIVATE_KEY: 'hello' });
+    assert.match(config.firebase.serviceAccountError, /does not look like a private key/);
+  });
+});

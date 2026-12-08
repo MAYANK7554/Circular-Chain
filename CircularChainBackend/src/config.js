@@ -26,6 +26,37 @@ function list(value, fallback) {
     .filter(Boolean);
 }
 
+/** Accepts a pasted private key with literal "\n" sequences and optional surrounding quotes. */
+function normalizePrivateKey(raw) {
+  let key = String(raw).trim();
+  if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+    key = key.slice(1, -1);
+  }
+  key = key.replace(/\\n/g, '\n');
+  if (!key.includes('BEGIN PRIVATE KEY')) throw new Error('FIREBASE_PRIVATE_KEY does not look like a private key');
+  return key;
+}
+
+/**
+ * Service account credentials, either as the whole JSON (FIREBASE_SERVICE_ACCOUNT)
+ * or as two separate values (FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY).
+ */
+function serviceAccountFromEnv(env) {
+  if (env.FIREBASE_SERVICE_ACCOUNT) return parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT);
+  if (env.FIREBASE_PRIVATE_KEY || env.FIREBASE_CLIENT_EMAIL) {
+    if (!env.FIREBASE_PRIVATE_KEY || !env.FIREBASE_CLIENT_EMAIL) {
+      throw new Error('Set both FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY');
+    }
+    return {
+      type: 'service_account',
+      project_id: env.FIREBASE_PROJECT_ID || 'circular-chain-6769e',
+      client_email: env.FIREBASE_CLIENT_EMAIL.trim(),
+      private_key: normalizePrivateKey(env.FIREBASE_PRIVATE_KEY),
+    };
+  }
+  return null;
+}
+
 function parseServiceAccount(raw) {
   if (!raw) return null;
   let text = raw.trim();
@@ -46,9 +77,9 @@ function loadConfig(env = process.env) {
   let serviceAccount = null;
   let serviceAccountError = null;
   try {
-    serviceAccount = parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT);
+    serviceAccount = serviceAccountFromEnv(env);
   } catch (err) {
-    serviceAccountError = `FIREBASE_SERVICE_ACCOUNT is not valid JSON or base64 JSON: ${err.message}`;
+    serviceAccountError = `Invalid Firebase service account settings: ${err.message}`;
   }
 
   const storage =
@@ -96,4 +127,4 @@ function loadConfig(env = process.env) {
   };
 }
 
-module.exports = { loadConfig, parseServiceAccount };
+module.exports = { loadConfig, parseServiceAccount, serviceAccountFromEnv };
