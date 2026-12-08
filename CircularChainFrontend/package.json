@@ -11,5 +11,8 @@
   },
   "workspaces": [
     "circularchain-dashboard-v2"
-  ]
+  ],
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.0"
+  }
 }
