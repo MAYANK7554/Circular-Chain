@@ -73,3 +73,6 @@ typechain-types/
 # Temporary folders
 tmp/
 temp/
+
+# Local API data (file storage)
+CircularChainBackend/data/
