@@ -73,7 +73,7 @@ The end-to-end suite starts the Firebase Auth emulator, the API and the dashboar
 | Variable | Value |
 | --- | --- |
 | `NODE_ENV` | `production` |
-| `FIREBASE_SERVICE_ACCOUNT` | Service account JSON (or base64). Firebase console → Project settings → Service accounts → *Generate new private key*. Required: the server refuses to start in production without durable storage. |
+| `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | From the service-account key file (Firebase console → Project settings → Service accounts → *Generate new private key*): its `client_email` and `private_key` values. Alternatively put the whole file in `FIREBASE_SERVICE_ACCOUNT`. Required: the server refuses to start in production without durable storage. |
 | `CORS_ORIGINS` | `https://circular-chain-tau.vercel.app` |
 | `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY`, `CONTRACT_ADDRESS` | Optional, enables on-chain anchoring (see below) |
 
