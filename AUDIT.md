@@ -1,0 +1,115 @@
+# CircularChain audit: issues, fixes and test evidence
+
+Audit date: 8 December 2026. Scope: dashboard, API, smart contract, mobile app, deployment configuration.
+
+Legend: ✅ fixed and verified by an automated test · ☑️ fixed, verified manually or by build/type-check only · ⚠️ needs an action outside the repository (see the end of this file)
+
+## Critical: production was non-functional and insecure
+
+| # | Issue | Fix | Status |
+| --- | --- | --- | --- |
+| C1 | The deployed dashboard called `http://localhost:3001` and `http://192.168.1.6:3001` (confirmed in the live JS bundle), so no data loaded for anyone else | API URL from `VITE_API_URL`; no localhost fallback in production builds (verified by grepping the build) | ✅ ⚠️ |
+| C2 | API had no authentication: anyone could read, change, transfer or delete any product | Firebase ID token verified server-side on every private route | ✅ |
+| C3 | Product owner taken from client-supplied `scannedBy`; inquiry buyer/owner/status taken from request body (spoofable) | Identity always from the verified token; inquiry owner from the product | ✅ |
+| C4 | Any user could accept/decline any inquiry; `GET /api/buying-inquiries` did not exist, so inquiries never loaded | Scoped list (buyer or owner only), owner-only responses, pending-only state machine | ✅ |
+| C5 | Data kept in in-memory arrays and lost on every restart | Firestore persistence (free tier) with write-through cache; JSON file for dev; production refuses to start on non-durable storage | ✅ ⚠️ |
+| C6 | Fake blockchain hashes: `0x_simulated_hash_${Date.now()}` | Removed. Real anchoring via ethers when configured; otherwise records are labelled "Off-chain record" | ✅ |
+| C7 | Fabricated statistics: "weekly growth" was `Math.random()` (dashboard and mobile) | Computed from real registration dates; shows "No new products this week" when there is nothing to compare | ✅ |
+| C8 | All users' email addresses visible to every user | Masked for non-parties; public passports contain no emails | ✅ |
+
+## Dashboard
+
+| # | Issue | Fix | Status |
+| --- | --- | --- | --- |
+| F1 | 22 rules-of-hooks violations (`useColorModeValue` inside loops, callbacks and after early returns); 27 lint errors in total | Hooks hoisted (`useThemeColors`); lint is clean | ✅ |
+| F2 | ESLint config needed ESLint 9 while ESLint 8 was installed, so lint could not run | ESLint 9 flat config | ✅ |
+| F3 | Transfer, Delete, Buying-Inquiry and Inquiry-Management modals were each rendered twice | One instance each | ✅ |
+| F4 | Controls that did nothing: Add Product, Export Data, Share, Analytics, Partners, Preferences, Notifications, Profile, Settings, Help & Support, View Details | All implemented against real data (see e2e list below) | ✅ |
+| F5 | Dropdown menus (Filter, Sort, Export, card actions) rendered **behind** product cards, so overlapping options could not be clicked (found by the e2e suite) | Menus render in a portal above content | ✅ |
+| F6 | Stats only recalculated when the list was non-empty, so they went stale after deleting the last product | Derived with `useMemo` | ✅ |
+| F7 | "Delete Product" shown to non-owners | Owner-only (and enforced by the API) | ✅ |
+| F8 | Offer price `0` rendered a stray "0"; sorting crashed on products without a status | Fixed | ✅ |
+| F9 | Dark mode: theme hard-coded light body colours; sidebar hover turned white | Mode-aware colours | ✅ |
+| F10 | Product grid (`minmax(380px)`) overflowed phones | Responsive grid, wrapping toolbar, full-screen modals on mobile; no horizontal overflow at 375 px and 768 px | ✅ |
+| F11 | Polling every 5 s even in background tabs, using a stale closure | 20 s, only while visible, refresh on focus, can be disabled in Preferences | ☑️ |
+| F12 | Errors only logged to the console; no loading, empty or error states | Loading, server-waking-up hint, error banner with Retry, distinct empty states, per-button spinners, form validation | ✅ |
+| F13 | Buyer email editable in the inquiry form | Read-only; server uses the token | ✅ |
+| F14 | Closing the Google popup showed an error toast | Silent on cancel; actionable messages for blocked popups and unauthorized domains | ☑️ |
+| F15 | No indication of the active filter or sort | Checked radio items | ✅ |
+| F16 | 806 KB single JS bundle | Vendor chunks; QR decoder loaded only when scanning | ☑️ |
+| F17 | Dead code: duplicate `firebaseconfig.ts`, unused Tailwind `LoginScreen.jsx`, empty `circularchain-frontend` package | Removed | ☑️ |
+| F18 | Vulnerable transitive dependency (`@grpc/grpc-js` via Firebase) | Pinned patched version; `npm audit --omit=dev`: 0 | ☑️ |
+
+## API
+
+| # | Issue | Fix | Status |
+| --- | --- | --- | --- |
+| B1 | Hard-coded port 3001 and a LAN IP in logs | `process.env.PORT`, binds `0.0.0.0` | ☑️ |
+| B2 | CORS open to every origin | Allow-list from `CORS_ORIGINS` (+ optional regex for previews) | ✅ |
+| B3 | No rate limiting, body limit or security headers | express-rate-limit (global, writes, public), 32 KB limit, Helmet | ✅ |
+| B4 | No input validation (any status string, any email) | Declarative validation with field errors | ✅ |
+| B5 | No health check | `/api/health`, `/health`, deep chain check | ✅ |
+| B6 | Express default HTML errors | JSON 400/401/403/404/409/413/429/500; 500s never leak details | ✅ |
+| B7 | Duplicate product IDs allowed, including under concurrent requests | 409; serialized writes (5 parallel creates produce 1 product) | ✅ |
+| B8 | Transfer to self allowed; transfer overwrote the condition status with "Transferred to Partner" | Rejected; condition preserved, transfer recorded in history | ✅ |
+| B9 | Pending inquiries left open after transfer or delete | Auto-closed with notification (accepted if transferred to that buyer) | ✅ |
+| B10 | Endpoints the UI needs were missing (single product, notifications, partners, public passport) | Implemented | ✅ |
+| B11 | Every request logged full product data (PII) | Removed | ☑️ |
+| B12 | `checkaddress.js` used ES modules in a CommonJS package (crashed); `minimal-test.js` leftover | Rewritten as `npm run check:wallet`; leftover removed | ☑️ |
+| B13 | 14 vulnerable production dependencies (1 critical) | Upgrades + `ws` override; `npm audit --omit=dev`: 0 | ☑️ |
+| B14 | README documented `/api/products` and `/api/mint`, which never existed | Accurate endpoint table | ☑️ |
+| B15 | Firestore would be open to direct client access if left in test mode | `firestore.rules` denies all client access | ⚠️ |
+
+## Smart contract and blockchain
+
+| # | Issue | Fix | Status |
+| --- | --- | --- | --- |
+| K1 | `hardhat.config.ts` failed validation without `PRIVATE_KEY`, so compile/test failed out of the box | Accounts only when a valid key is present | ✅ |
+| K2 | Ignition module referenced a non-existent `Lock` contract | Removed | ☑️ |
+| K3 | `updateStatus` on a non-existent token silently created a ghost record | Reverts with `ERC721NonexistentToken` | ✅ |
+| K4 | No events; no ownership history on-chain | `PassportMinted`, `StatusUpdated`, `CustodyTransferred`; custody stored as keccak256(email) | ✅ |
+| K5 | The contract was never called by the application | Background queue mints, updates and transfers; honest `pending/confirmed/failed/skipped` states; owner can retry | ✅ |
+| K6 | OpenZeppelin 5.3 advisory | 5.4 (Cancun EVM target, supported by Amoy and Sepolia) | ✅ |
+
+## Mobile app
+
+| # | Issue | Fix | Status |
+| --- | --- | --- | --- |
+| M1 | Hard-coded `http://192.168.1.6:3001`; no auth header | `EXPO_PUBLIC_API_URL`, Firebase ID token on every request | ☑️ |
+| M2 | "View History" crashed when the request failed (`response` undefined after a swallowed error) | Server-side lookup by product ID with proper error handling | ☑️ |
+| M3 | The Expo sample "Explore" screen appeared as a third tab | Removed with unused template components | ☑️ |
+| M4 | No way to sign out | Sign-out button in the Home header | ☑️ |
+| M5 | Home screen re-rendered every second (unused clock) | Removed | ☑️ |
+| M6 | Email sign-ups were never verified (the API requires verified email) | Verification email sent on sign-up | ☑️ |
+| M7 | 3 type errors (incl. non-existent `camera-off` icon), 1 lint error, ESLint packages missing, junk `all` dependency | `tsc` clean, lint 0 errors, Android bundle exports | ☑️ |
+
+## Test results (final run)
+
+| Suite | Result |
+| --- | --- |
+| API (`CircularChainBackend`, `npm test`) | 46 passed, 0 failed, 1 skipped (live-chain test, run separately below) |
+| Live-chain integration (local Hardhat node, real ethers client) | 1 passed: mint, status and custody txs confirmed; contract state read back independently |
+| Smart contract (`npm run test:contracts`) | 7 passed |
+| Dashboard unit tests | 8 passed |
+| Dashboard lint / build | 0 errors, 0 warnings / builds |
+| Mobile | `tsc --noEmit` clean · ESLint 0 errors (4 hook-dependency warnings on animation refs) · Android bundle exports |
+| Browser end-to-end (`./e2e/run.sh`) | **34 / 34 passed**, 0 failed network requests, 0 server errors. Console errors are only the deliberate 401/403/404/409 negative tests |
+| Production dependency audit | API: 0 vulnerabilities · Dashboard: 0 vulnerabilities |
+
+End-to-end scenarios (two users, separate sessions, real API): login; empty-state stats; Add Product validation, manual registration, duplicate rejection; QR registration from an image and a non-QR image error; status update with history; View Details with off-chain disclosure and passport link copy; search, filter, sort; clear filters; CSV and JSON export; empty inquiry export; share summary; masked owner and hidden owner actions for other users; inquiry validation and send; API-level 403/401 checks with a real token; notification badge and deep link; accept; buyer notification and contact; decline; transfer validation and transfer; new owner control and mark-all-read; partners; analytics; profile; preferences persisted across reload; help with live API status; dark mode; delete with cancel and confirm; public passport signed out without emails; mobile and tablet overflow; unverified account refused; logout.
+
+### Not verified in this environment
+
+- **Real Google sign-in popup**: Google's hosts are unreachable from the test sandbox; sign-in was tested through the same Firebase SDK with the Auth emulator and a Google credential.
+- **Firestore against your project**: needs your service account; the adapter was tested against a Firestore stub that enforces Firestore's constraints, and startup against an unreachable Firestore fails fast with a clear error.
+- **Polygon Amoy**: needs a funded wallet; the identical code path was tested end to end on a local Hardhat chain.
+- **Mobile app on a device**: type-checked, linted and bundled; not run on a phone.
+- **Render and Vercel deployments**: require the settings below.
+
+## Actions needed outside the repository
+
+1. **Firebase:** generate a service-account key (Project settings → Service accounts). Enable Cloud Firestore if it is not enabled yet (Native mode, free Spark plan), and publish `firestore.rules` (console → Firestore → Rules, or `firebase deploy --only firestore:rules`).
+2. **Render:** set `NODE_ENV=production`, `FIREBASE_SERVICE_ACCOUNT`, `CORS_ORIGINS=https://circular-chain-tau.vercel.app`; root directory `CircularChainBackend`, build `npm ci --omit=dev`, start `npm start`, health check `/api/health` (or create the service from `render.yaml`).
+3. **Vercel:** set `VITE_API_URL=https://<render-service>.onrender.com` and redeploy; root directory `CircularChainFrontend/circularchain-dashboard-v2`.
+4. **Optional blockchain:** a new testnet-only wallet funded from the Polygon faucet, `npm run deploy:amoy`, then `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY`, `CONTRACT_ADDRESS` on Render.
+5. **Mobile:** `EXPO_PUBLIC_API_URL` in `circularchain-mobile/.env` or the EAS build environment.
