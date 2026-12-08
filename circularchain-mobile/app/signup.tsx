@@ -9,14 +9,11 @@ import {
   KeyboardAvoidingView, 
   Platform,
   ScrollView,
-  Dimensions
 } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-
-const { width, height } = Dimensions.get('window');
 
 export default function SignupScreen() {
   const [email, setEmail] = useState('');
@@ -48,7 +45,7 @@ export default function SignupScreen() {
     setLoading(true);
     try {
       await signUp(email, password);
-      Alert.alert('Success', 'Account created successfully!');
+      Alert.alert('Check your inbox', 'Account created! We sent you a verification email. Verify your address, then sign in again to use CircularChain.');
       router.replace('/login');
     } catch (error: any) {
       Alert.alert('Error', error.message);

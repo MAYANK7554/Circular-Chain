@@ -7,21 +7,17 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
-  Dimensions,
   Animated,
   ActivityIndicator,
-  Platform,
   RefreshControl,
   Image,
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
-import axios from 'axios';
+import { api } from '../../lib/api';
 
-const { width, height } = Dimensions.get('window');
 
 interface Product {
   id: string;
@@ -29,11 +25,11 @@ interface Product {
   currentStatus: string;
   owner: string;
   createdAt: string;
-  history: Array<{
+  history: {
     status: string;
     timestamp: string;
     actor: string;
-  }>;
+  }[];
 }
 
 interface Stats {
@@ -57,16 +53,13 @@ export default function HomeScreen() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [currentTime, setCurrentTime] = useState(new Date());
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
   const fadeAnimation = useRef(new Animated.Value(0)).current;
   const slideAnimation = useRef(new Animated.Value(50)).current;
 
   useEffect(() => {
     fetchProducts();
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -87,7 +80,7 @@ export default function HomeScreen() {
 
   const fetchProducts = async () => {
     try {
-      const response = await axios.get('http://192.168.1.6:3001/api/returns');
+      const response = await api.get('/returns');
       setProducts(response.data);
       calculateStats(response.data);
     } catch (error) {
@@ -111,7 +104,8 @@ export default function HomeScreen() {
       likeNew,
       refurbished,
       recycled,
-      weeklyGrowth: Math.floor(Math.random() * 20) + 5, // Mock growth
+      // Real figure: products registered in the last 7 days.
+      weeklyGrowth: products.filter(p => Date.now() - new Date(p.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000).length,
     });
   };
 
@@ -129,23 +123,7 @@ export default function HomeScreen() {
     });
   };
 
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'Like New': return '#10B981';
-      case 'Needs Refurbishment': return '#F59E0B';
-      case 'Recycle': return '#EF4444';
-      case 'Returned - Pending Inspection': return '#3B82F6';
-      case 'Transferred to Partner': return '#8B5CF6';
-      default: return '#6B7280';
-    }
-  };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
