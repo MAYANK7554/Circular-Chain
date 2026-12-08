@@ -22,9 +22,10 @@ function createPersistence(config, logger) {
       if (!config.firebase.serviceAccount && !process.env.FIRESTORE_EMULATOR_HOST) {
         throw new Error('STORAGE=firestore needs FIREBASE_SERVICE_ACCOUNT (or FIRESTORE_EMULATOR_HOST for local testing)');
       }
-      const app = getFirebaseAdmin(config.firebase);
+      const { getFirestore } = require('firebase-admin/firestore');
+      const db = getFirestore(getFirebaseAdmin(config.firebase));
       logger.log(`[storage] Firestore project ${config.firebase.projectId}`);
-      return createFirestorePersistence(app.firestore(), process.env.FIRESTORE_COLLECTION_PREFIX || '');
+      return createFirestorePersistence(db, process.env.FIRESTORE_COLLECTION_PREFIX || '');
     }
     default:
       throw new Error(`Unknown STORAGE "${config.storage}" (use firestore, file or memory)`);

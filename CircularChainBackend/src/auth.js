@@ -2,24 +2,19 @@
 
 const { HttpError, normalizeEmail } = require('./validation');
 
-let adminApp = null;
-
 /** Initialise firebase-admin once. A service account is only needed for Firestore. */
 function getFirebaseAdmin(firebaseConfig) {
-  if (adminApp) return adminApp;
-  const admin = require('firebase-admin');
+  const { initializeApp, getApps, cert } = require('firebase-admin/app');
+  if (getApps().length) return getApps()[0];
   const options = { projectId: firebaseConfig.projectId };
-  if (firebaseConfig.serviceAccount) {
-    options.credential = admin.credential.cert(firebaseConfig.serviceAccount);
-  }
-  adminApp = admin.apps.length ? admin.app() : admin.initializeApp(options);
-  return adminApp;
+  if (firebaseConfig.serviceAccount) options.credential = cert(firebaseConfig.serviceAccount);
+  return initializeApp(options);
 }
 
 /** Returns an async (idToken) => decodedToken function backed by Firebase Auth. */
 function createFirebaseVerifier(firebaseConfig) {
-  const app = getFirebaseAdmin(firebaseConfig);
-  const auth = app.auth();
+  const { getAuth } = require('firebase-admin/auth');
+  const auth = getAuth(getFirebaseAdmin(firebaseConfig));
   // Signature, audience, issuer and expiry are checked locally against Google's
   // public keys. Revocation checks are skipped: they need an Admin API call per
   // request and ID tokens already expire after one hour.

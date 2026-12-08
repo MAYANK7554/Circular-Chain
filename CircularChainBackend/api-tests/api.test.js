@@ -493,3 +493,11 @@ describe('blockchain orchestration (fake chain client)', () => {
     assert.equal(res.status, 409);
   });
 });
+
+describe('real firebase-admin wiring', () => {
+  test('the production verifier initialises and rejects malformed tokens without network access', async () => {
+    const { createFirebaseVerifier } = require('../src/auth');
+    const verify = createFirebaseVerifier({ projectId: 'circular-chain-6769e' });
+    await assert.rejects(verify('not-a-jwt'), (err) => String(err.code).startsWith('auth/'));
+  });
+});

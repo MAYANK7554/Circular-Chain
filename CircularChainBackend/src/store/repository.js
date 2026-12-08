@@ -20,8 +20,15 @@ class Repository {
     this.ready = false;
   }
 
-  async init() {
-    const data = await this.persistence.load();
+  async init({ timeoutMs = 30_000 } = {}) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error(`Loading data from ${this.persistence.kind} storage timed out after ${timeoutMs / 1000}s`)),
+        timeoutMs
+      );
+    });
+    const data = await Promise.race([this.persistence.load(), timeout]).finally(() => clearTimeout(timer));
     for (const c of COLLECTIONS) {
       this.maps[c].clear();
       for (const doc of data[c] || []) this.maps[c].set(doc.id, doc);
