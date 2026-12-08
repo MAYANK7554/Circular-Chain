@@ -9,12 +9,13 @@ const theme = extendTheme({
     useSystemColorMode: false,
   },
   styles: {
-    global: {
+    // Mode-aware so text stays readable in dark mode.
+    global: ({ colorMode }) => ({
       body: {
-        bg: 'gray.50',
-        color: 'gray.800',
+        bg: colorMode === 'dark' ? 'gray.900' : 'gray.50',
+        color: colorMode === 'dark' ? 'whiteAlpha.900' : 'gray.800',
       },
-    },
+    }),
   },
   components: {
     Button: {
