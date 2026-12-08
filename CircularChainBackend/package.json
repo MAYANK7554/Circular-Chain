@@ -1,23 +1,41 @@
 {
-  "name": "circularchain",
+  "name": "circularchain-api",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test --test-concurrency=1 api-tests/*.test.js",
+    "test:contracts": "hardhat test",
+    "compile": "hardhat compile",
+    "deploy:amoy": "hardhat run scripts/deploy.ts --network amoy",
+    "deploy:sepolia": "hardhat run scripts/deploy.ts --network sepolia",
+    "check:wallet": "node scripts/check-address.js"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "description": "",
+  "license": "MIT",
+  "description": "CircularChain API server and ProductPassport smart contract",
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^6.0.0",
-    "hardhat": "^2.25.0"
+    "hardhat": "^2.25.0",
+    "supertest": "^7.3.2"
   },
   "dependencies": {
-    "@openzeppelin/contracts": "^5.3.0",
+    "@openzeppelin/contracts": "^5.6.1",
     "cors": "^2.8.5",
     "dotenv": "^17.2.0",
     "ethers": "^6.15.0",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.1",
+    "firebase-admin": "^14.5.1",
+    "helmet": "^8.3.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "ws": "^8.23.0"
   }
 }

@@ -12,7 +12,11 @@ const normalizedKey = PRIVATE_KEY && !PRIVATE_KEY.startsWith("0x") ? `0x${PRIVAT
 const accounts = /^0x[0-9a-fA-F]{64}$/.test(normalizedKey) ? [normalizedKey] : [];
 
 const config: HardhatUserConfig = {
-  solidity: "0.8.24",
+  solidity: {
+    version: "0.8.24",
+    // OpenZeppelin 5.4+ uses the Cancun mcopy opcode (supported by Amoy and Sepolia).
+    settings: { evmVersion: "cancun", optimizer: { enabled: true, runs: 200 } },
+  },
   networks: {
     amoy: {
       url: RPC_URL || "https://rpc-amoy.polygon.technology",
