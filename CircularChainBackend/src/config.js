@@ -26,15 +26,44 @@ function list(value, fallback) {
     .filter(Boolean);
 }
 
-/** Accepts a pasted private key with literal "\n" sequences and optional surrounding quotes. */
+/** Describes a bad value without revealing it. */
+function describeValue(value) {
+  const v = value.trim();
+  if (!v) return 'it is empty';
+  if (/^[0-9a-f]{40}$/i.test(v)) return 'it looks like private_key_id; use the private_key value instead';
+  if (/@.*\.iam\.gserviceaccount\.com$/.test(v)) return 'it looks like client_email; use the private_key value instead';
+  if (/^\d{15,25}$/.test(v)) return 'it looks like client_id; use the private_key value instead';
+  return `it is ${v.length} characters long and has no "BEGIN PRIVATE KEY" header`;
+}
+
+/**
+ * Accepts the private key however it was copied from the service-account file:
+ * the whole JSON file, a `"private_key": "..."` line, the quoted value with
+ * literal "\n" sequences, real newlines, or only the base64 body.
+ */
 function normalizePrivateKey(raw) {
   let key = String(raw).trim();
+  if (key.startsWith('{')) {
+    try {
+      key = String(JSON.parse(key).private_key || '');
+    } catch {
+      /* fall through to the checks below */
+    }
+  }
+  key = key.replace(/^"?private_key"?\s*[:=]\s*/i, '').replace(/,\s*$/, '').trim();
   if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
     key = key.slice(1, -1);
   }
-  key = key.replace(/\\n/g, '\n');
-  if (!key.includes('BEGIN PRIVATE KEY')) throw new Error('FIREBASE_PRIVATE_KEY does not look like a private key');
-  return key;
+  key = key.replace(/\\n/g, '\n').replace(/\r/g, '').trim();
+  if (key.includes('BEGIN PRIVATE KEY') && key.includes('END PRIVATE KEY')) {
+    return key.endsWith('\n') ? key : `${key}\n`;
+  }
+  const body = key.replace(/\s+/g, '');
+  if (body.length >= 800 && /^[A-Za-z0-9+/]+={0,2}$/.test(body)) {
+    const lines = body.match(/.{1,64}/g).join('\n');
+    return `-----BEGIN PRIVATE KEY-----\n${lines}\n-----END PRIVATE KEY-----\n`;
+  }
+  throw new Error(`FIREBASE_PRIVATE_KEY does not look like a private key (${describeValue(String(raw))})`);
 }
 
 /**

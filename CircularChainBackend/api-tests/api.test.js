@@ -541,3 +541,43 @@ describe('startup error reporting', () => {
     await assert.rejects(bootstrap(config, { verifyIdToken: async () => ({}) }), /does not look like a private key/);
   });
 });
+
+describe('FIREBASE_PRIVATE_KEY paste formats', () => {
+  const { serviceAccountFromEnv } = require('../src/config');
+  const crypto = require('crypto');
+  const { cert } = require('firebase-admin/app');
+  const pem = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const escaped = pem.replace(/\n/g, '\\n');
+  const body = pem.split('\n').filter((l) => l && !l.startsWith('-----')).join('');
+  const env = (key) => ({ FIREBASE_CLIENT_EMAIL: 'svc@p.iam.gserviceaccount.com', FIREBASE_PRIVATE_KEY: key });
+
+  const accepted = {
+    'raw PEM with real newlines': pem,
+    'escaped \\n without quotes': escaped,
+    'escaped \\n with quotes': `"${escaped}"`,
+    'the whole "private_key": line': `"private_key": "${escaped}",`,
+    'the whole JSON file': JSON.stringify({ type: 'service_account', private_key: pem, client_email: 'x' }),
+    'only the base64 body': body,
+    'body split over lines': body.match(/.{1,64}/g).join('\n'),
+  };
+  for (const [name, value] of Object.entries(accepted)) {
+    test(`accepts ${name}`, () => {
+      const sa = serviceAccountFromEnv(env(value));
+      assert.equal(sa.private_key.trim(), pem.trim());
+      assert.doesNotThrow(() => cert(sa));
+    });
+  }
+
+  test('explains common mistakes without printing the value', () => {
+    assert.throws(() => serviceAccountFromEnv(env('88fe5a4c6ad579b9a93c3995de9684d80b86ff55')), /looks like private_key_id/);
+    assert.throws(() => serviceAccountFromEnv(env('svc@p.iam.gserviceaccount.com')), /looks like client_email/);
+    assert.throws(() => serviceAccountFromEnv(env('   ')), /empty|Set both/);
+    try {
+      serviceAccountFromEnv(env('secret-looking-but-wrong'));
+      assert.fail('should throw');
+    } catch (err) {
+      assert.ok(!err.message.includes('secret-looking-but-wrong'));
+      assert.match(err.message, /24 characters long/);
+    }
+  });
+});
