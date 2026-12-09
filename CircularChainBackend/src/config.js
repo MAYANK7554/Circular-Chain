@@ -148,8 +148,8 @@ function loadConfig(env = process.env) {
     },
 
     chain: {
-      // With only CHAIN_PRIVATE_KEY set, default to the public Polygon Amoy RPC.
-      rpcUrl: env.CHAIN_RPC_URL || (chainKey ? 'https://rpc-amoy.polygon.technology' : ''),
+      // With only CHAIN_PRIVATE_KEY set, default to the public Polygon Amoy RPC listed in Polygon's docs.
+      rpcUrl: env.CHAIN_RPC_URL || (chainKey ? 'https://polygon-amoy.drpc.org' : ''),
       privateKey: chainKey && !chainKey.startsWith('0x') ? `0x${chainKey}` : chainKey,
       contractAddress: env.CONTRACT_ADDRESS || '',
       networkName: env.CHAIN_NAME || 'Polygon Amoy testnet',

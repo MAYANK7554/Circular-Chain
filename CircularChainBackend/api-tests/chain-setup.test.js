@@ -13,7 +13,7 @@ const ADDRESS = new ethers.Wallet(KEY).address;
 
 test('a private key alone defaults to the Polygon Amoy RPC and auto-deploy', () => {
   const config = loadConfig({ NODE_ENV: 'test', CHAIN_PRIVATE_KEY: '11'.repeat(32) });
-  assert.equal(config.chain.rpcUrl, 'https://rpc-amoy.polygon.technology');
+  assert.equal(config.chain.rpcUrl, 'https://polygon-amoy.drpc.org');
   assert.equal(config.chain.privateKey, KEY);
   assert.equal(config.chain.autoDeploy, true);
   assert.equal(loadConfig({ NODE_ENV: 'test' }).chain.rpcUrl, '');
