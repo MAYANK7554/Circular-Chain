@@ -329,7 +329,7 @@ export default function Dashboard({ user }) {
       upsertProduct(res.data);
       notify('info', 'Anchoring started', 'A new blockchain transaction was submitted.');
     } catch (error) {
-      notify('error', 'Could not retry', getErrorMessage(error));
+      notify('error', 'Could not anchor', getErrorMessage(error));
     }
   };
 

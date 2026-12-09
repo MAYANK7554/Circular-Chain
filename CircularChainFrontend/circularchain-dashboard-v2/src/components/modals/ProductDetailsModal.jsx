@@ -146,10 +146,17 @@ export default function ProductDetailsModal({ isOpen, onClose, product, userEmai
                 </Alert>
               )}
               {chain.status === 'disabled' && (
-                <Text fontSize="sm" color={colors.mutedText}>
-                  Off-chain record. Blockchain anchoring was not enabled on the server when this product was registered, so
-                  no transaction exists for it. No transaction hashes are simulated.
-                </Text>
+                <Box>
+                  <Text fontSize="sm" color={colors.mutedText}>
+                    Off-chain record. Blockchain anchoring was not enabled on the server when this product was registered,
+                    so no transaction exists for it. No transaction hashes are simulated.
+                  </Text>
+                  {isOwner && chainConfig?.blockchain?.enabled && (
+                    <Button size="xs" mt={2} leftIcon={<FiRefreshCw />} onClick={retry} isLoading={retrying}>
+                      Anchor on-chain now
+                    </Button>
+                  )}
+                </Box>
               )}
             </Box>
 
