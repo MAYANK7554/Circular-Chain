@@ -4,6 +4,12 @@ require('dotenv/config');
 const { loadConfig } = require('./src/config');
 const { bootstrap } = require('./src/bootstrap');
 
+// A failing RPC call deep inside a library must not take the whole API down;
+// blockchain jobs record their own failures on the affected product.
+process.on('unhandledRejection', (err) => {
+  console.error('[unhandled rejection]', (err && (err.shortMessage || err.message)) || err);
+});
+
 async function main() {
   const config = loadConfig();
   const { app, repo, chain } = await bootstrap(config);

@@ -5,7 +5,8 @@ import "dotenv/config";
 // Deployment credentials come from the environment only (never commit them).
 // CHAIN_* names are shared with the API server; the older AMOY_RPC_URL /
 // PRIVATE_KEY names are still accepted.
-const RPC_URL = process.env.CHAIN_RPC_URL || process.env.AMOY_RPC_URL || "";
+// CHAIN_RPC_URL may be a comma-separated list for the API; Hardhat uses the first entry.
+const RPC_URL = (process.env.CHAIN_RPC_URL || process.env.AMOY_RPC_URL || "").split(",")[0].trim();
 const PRIVATE_KEY = process.env.CHAIN_PRIVATE_KEY || process.env.PRIVATE_KEY || "";
 
 const normalizedKey = PRIVATE_KEY && !PRIVATE_KEY.startsWith("0x") ? `0x${PRIVATE_KEY}` : PRIVATE_KEY;

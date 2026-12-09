@@ -61,27 +61,76 @@ function createService({ repo, chain, logger = console }) {
     return message.slice(0, 300);
   }
 
-  function scheduleMint(productId) {
+  // -------- minting (with the tx hash saved as soon as it is broadcast) --------
+  const markMintSent = (productId) => (txHash) =>
+    patchProduct(productId, (p) => {
+      p.chain = { ...p.chain, pendingTxHash: txHash };
+    });
+
+  async function finishMint(productId, run) {
+    try {
+      const result = await run();
+      await patchProduct(productId, (p) => {
+        const { pendingTxHash, ...rest } = p.chain || {};
+        p.chain = { ...rest, status: 'confirmed', ...result, error: null, anchoredAt: now() };
+        const entry = p.history.find((h) => h.type === 'registered');
+        if (entry) entry.chain = { status: 'confirmed', txHash: result.txHash };
+      });
+    } catch (err) {
+      await patchProduct(productId, (p) => {
+        p.chain = { ...p.chain, status: 'failed', error: chainFailure(err) };
+        const entry = p.history.find((h) => h.type === 'registered');
+        if (entry) entry.chain = { status: 'failed' };
+      });
+      throw err;
+    }
+    await syncLateStatus(productId);
+  }
+
+  /**
+   * dedupe: the product may already have been minted by an earlier attempt
+   * whose result was lost (retry, or a restart mid-transaction), so look on
+   * the contract first instead of minting a second passport.
+   */
+  function scheduleMint(productId, { dedupe = false } = {}) {
     enqueueChain(`mint ${productId}`, async () => {
       const product = repo.get('products', productId);
       if (!product) return;
-      try {
-        const result = await chain.mint(product.productID, product.owner);
-        await patchProduct(productId, (p) => {
-          p.chain = { ...p.chain, status: 'confirmed', ...result, error: null, anchoredAt: now() };
-          const entry = p.history.find((h) => h.type === 'registered');
-          if (entry) entry.chain = { status: 'confirmed', txHash: result.txHash };
-        });
-      } catch (err) {
-        await patchProduct(productId, (p) => {
-          p.chain = { ...p.chain, status: 'failed', error: chainFailure(err) };
-          const entry = p.history.find((h) => h.type === 'registered');
-          if (entry) entry.chain = { status: 'failed' };
-        });
-        throw err;
-      }
-      await syncLateStatus(productId);
+      await finishMint(productId, async () => {
+        const existing = dedupe ? await chain.findMinted(product.productID) : null;
+        return existing || chain.mint(product.productID, product.owner, { onSent: markMintSent(productId) });
+      });
     });
+  }
+
+  function resumeMint(productId, txHash) {
+    enqueueChain(`mint ${productId} (resume)`, async () => {
+      if (!repo.get('products', productId)) return;
+      await finishMint(productId, () => chain.resumeMint(txHash));
+    });
+  }
+
+  // ------------- status / custody transactions for history entries -------------
+  const markEntrySent = (productId, entryId) => (txHash) =>
+    patchProduct(productId, (p) => {
+      const e = p.history.find((h) => h.id === entryId);
+      if (e) e.chain = { status: 'pending', txHash };
+    });
+
+  async function finishEntry(productId, entryId, run) {
+    try {
+      const { txHash } = await run();
+      await patchProduct(productId, (p) => {
+        const e = p.history.find((h) => h.id === entryId);
+        if (e) e.chain = { status: 'confirmed', txHash };
+      });
+    } catch (err) {
+      await patchProduct(productId, (p) => {
+        const e = p.history.find((h) => h.id === entryId);
+        if (e) e.chain = { ...(e.chain || {}), status: 'failed', error: chainFailure(err) };
+      });
+      throw err;
+    }
   }
 
   /**
@@ -94,20 +143,10 @@ function createService({ repo, chain, logger = console }) {
     const product = repo.get('products', productId);
     if (!product || product.chain?.status !== 'confirmed' || product.currentStatus === STATUS.PENDING) return;
     const latest = [...product.history].reverse().find((h) => h.type === 'status');
-    if (!latest || latest.status !== product.currentStatus || latest.chain?.status === 'confirmed') return;
-    try {
-      const { txHash } = await chain.updateStatus(product.chain.tokenId, product.currentStatus);
-      await patchProduct(productId, (p) => {
-        const e = p.history.find((h) => h.id === latest.id);
-        if (e) e.chain = { status: 'confirmed', txHash };
-      });
-    } catch (err) {
-      await patchProduct(productId, (p) => {
-        const e = p.history.find((h) => h.id === latest.id);
-        if (e) e.chain = { status: 'failed', error: chainFailure(err) };
-      });
-      throw err;
-    }
+    if (!latest || latest.status !== product.currentStatus || ['confirmed', 'pending'].includes(latest.chain?.status)) return;
+    await finishEntry(productId, latest.id, () =>
+      chain.updateStatus(product.chain.tokenId, product.currentStatus, { onSent: markEntrySent(productId, latest.id) })
+    );
   }
 
   function scheduleHistoryTx(productId, entryId, label, send) {
@@ -121,20 +160,50 @@ function createService({ repo, chain, logger = console }) {
         });
         return;
       }
-      try {
-        const { txHash } = await send(product);
-        await patchProduct(productId, (p) => {
-          const e = p.history.find((h) => h.id === entryId);
-          if (e) e.chain = { status: 'confirmed', txHash };
-        });
-      } catch (err) {
-        await patchProduct(productId, (p) => {
-          const e = p.history.find((h) => h.id === entryId);
-          if (e) e.chain = { status: 'failed', error: chainFailure(err) };
-        });
-        throw err;
-      }
+      await finishEntry(productId, entryId, () => send(product, { onSent: markEntrySent(productId, entryId) }));
     });
+  }
+
+  /**
+   * Called once at startup. The chain queue lives in memory, so work that was
+   * in flight when the server stopped would otherwise stay "pending" forever:
+   * transactions that were already broadcast are awaited again by hash, mints
+   * that were not are retried (checking the contract first), and status /
+   * custody entries that never got a hash are marked failed.
+   */
+  async function recoverInterrupted() {
+    const interrupted = 'Interrupted by a server restart before it was sent';
+    let resumed = 0;
+    for (const product of repo.all('products')) {
+      for (const entry of product.history) {
+        if (entry.chain?.status !== 'pending') continue;
+        if (chain?.enabled && entry.chain.txHash) {
+          const { txHash } = entry.chain;
+          enqueueChain(`resume ${product.id}`, () => finishEntry(product.id, entry.id, () => chain.resume(txHash)));
+          resumed += 1;
+        } else {
+          // (If the product is re-minted below, syncLateStatus re-sends its latest status.)
+          await patchProduct(product.id, (p) => {
+            const e = p.history.find((h) => h.id === entry.id);
+            if (e) e.chain = { status: 'failed', error: interrupted };
+          });
+        }
+      }
+      if (product.chain?.status === 'pending') {
+        if (!chain?.enabled) {
+          await patchProduct(product.id, (p) => {
+            p.chain = { ...p.chain, status: 'failed', error: 'Blockchain anchoring was turned off on the server' };
+          });
+        } else if (product.chain.pendingTxHash) {
+          resumeMint(product.id, product.chain.pendingTxHash);
+          resumed += 1;
+        } else {
+          scheduleMint(product.id, { dedupe: true });
+          resumed += 1;
+        }
+      }
+    }
+    if (resumed) logger.log(`[chain] resuming ${resumed} interrupted blockchain job(s)`);
   }
 
   function initialChainState() {
@@ -276,7 +345,7 @@ function createService({ repo, chain, logger = console }) {
       return repo.save('products', product);
     });
     if (chain?.enabled) {
-      scheduleHistoryTx(id, entryId, 'status', (p) => chain.updateStatus(p.chain.tokenId, newStatus));
+      scheduleHistoryTx(id, entryId, 'status', (p, opts) => chain.updateStatus(p.chain.tokenId, newStatus, opts));
     }
     return productView(updated, actor.email);
   }
@@ -341,7 +410,7 @@ function createService({ repo, chain, logger = console }) {
       return saved;
     });
     if (chain?.enabled) {
-      scheduleHistoryTx(id, entryId, 'transfer', (p) => chain.transferCustody(p.chain.tokenId, newOwnerEmail));
+      scheduleHistoryTx(id, entryId, 'transfer', (p, opts) => chain.transferCustody(p.chain.tokenId, newOwnerEmail, opts));
     }
     return productView(updated, actor.email);
   }
@@ -369,7 +438,8 @@ function createService({ repo, chain, logger = console }) {
     const updated = await patchProduct(id, (p) => {
       p.chain = { ...initialChainState(), error: null };
     });
-    scheduleMint(id);
+    // A failed attempt may still have minted on-chain; check before minting again.
+    scheduleMint(id, { dedupe: product.chain?.status === 'failed' });
     return productView(updated, actor.email);
   }
 
@@ -579,6 +649,7 @@ function createService({ repo, chain, logger = console }) {
     markAllNotificationsRead,
     listPartners,
     getPublicPassport,
+    recoverInterrupted,
     /** Resolves when all queued blockchain jobs have finished (used by tests). */
     chainIdle: () => chainQueue,
   };

@@ -2,6 +2,7 @@
 
 const { ethers } = require('ethers');
 const { abi, bytecode } = require('./abi/ProductPassport.json');
+const { createRpc, parseRpcUrls } = require('./rpc');
 
 const settingsId = (chainId) => `chain-${chainId}`;
 
@@ -37,28 +38,31 @@ async function resolveChainConfig(chainConfig, repo, logger = console, { deploy 
   const { rpcUrl, privateKey, contractAddress, autoDeploy } = chainConfig;
   if (contractAddress || !rpcUrl || !privateKey || autoDeploy === false) return chainConfig;
 
-  let provider;
+  let rpc;
   try {
-    provider = new ethers.JsonRpcProvider(rpcUrl);
-    const wallet = new ethers.Wallet(privateKey, provider);
+    rpc = createRpc(parseRpcUrls(rpcUrl), { chainId: chainConfig.chainId, logger });
+    const wallet = new ethers.Wallet(privateKey);
 
     const result = await withTimeout(
       (async () => {
-        const { chainId } = await provider.getNetwork();
+        const { chainId } = await rpc.call((p) => p.getNetwork(), 'getNetwork');
         const id = settingsId(chainId);
         const saved = repo.get('settings', id);
-        if (saved && saved.deployer === wallet.address && (await provider.getCode(saved.contractAddress)) !== '0x') {
-          logger.log(`[chain] using ProductPassport ${saved.contractAddress} deployed earlier by ${wallet.address}`);
-          return saved.contractAddress;
+        if (saved && saved.deployer === wallet.address) {
+          const code = await rpc.call((p) => p.getCode(saved.contractAddress), 'getCode');
+          if (code !== '0x') {
+            logger.log(`[chain] using ProductPassport ${saved.contractAddress} deployed earlier by ${wallet.address}`);
+            return saved.contractAddress;
+          }
         }
 
-        const balance = await provider.getBalance(wallet.address);
+        const balance = await rpc.call((p) => p.getBalance(wallet.address), 'getBalance');
         if (balance === 0n) {
           throw new Error(`wallet ${wallet.address} has no funds; get free testnet tokens from a faucet, then restart the API`);
         }
 
         logger.log(`[chain] deploying ProductPassport from ${wallet.address} (chain ${chainId})...`);
-        const deployed = await deploy(wallet);
+        const deployed = await deploy(wallet.connect(rpc.current()));
         await repo.save('settings', {
           id,
           contractAddress: deployed.contractAddress,
@@ -77,9 +81,9 @@ async function resolveChainConfig(chainConfig, repo, logger = console, { deploy 
   } catch (err) {
     const message = (err && (err.shortMessage || err.message)) || String(err);
     logger.error(`[chain] contract auto-deploy failed: ${message}`);
-    // Stop ethers retrying network detection in the background.
-    if (provider) provider.destroy();
     return { ...chainConfig, setupError: message.slice(0, 300) };
+  } finally {
+    if (rpc) rpc.destroy();
   }
 }
 

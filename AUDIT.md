@@ -87,8 +87,9 @@ Legend: ✅ fixed and verified by an automated test · ☑️ fixed, verified ma
 
 | Suite | Result |
 | --- | --- |
-| API (`CircularChainBackend`, `npm test`) | 62 passed, 0 failed, 2 skipped (live-chain tests, run separately below) |
+| API (`CircularChainBackend`, `npm test`) | 62 passed, 0 failed, 3 skipped (live-chain tests, run separately below) |
 | Live-chain integration (local Hardhat node, real ethers client) | 1 passed: mint, status and custody txs confirmed; contract state read back independently |
+| Restart recovery and RPC failover (local Hardhat node, dead RPC listed first) | 1 passed: a broadcast mint is resumed by hash, a mint with no saved hash is found on the contract instead of minted twice, an unsent status is re-sent |
 | Contract auto-deploy (local Hardhat node) | 1 passed: API deploys its own contract, anchors a product registered while off-chain (status synced on-chain), reuses the contract after restart |
 | Smart contract (`npm run test:contracts`) | 7 passed |
 | Dashboard unit tests | 8 passed |

@@ -53,6 +53,7 @@ async function bootstrap(config, overrides = {}) {
 
   const chain = overrides.chain || createChain(await resolveChainConfig(config.chain, repo, logger), logger);
   const service = createService({ repo, chain, logger });
+  await service.recoverInterrupted();
   const verifyIdToken = overrides.verifyIdToken || createFirebaseVerifier(config.firebase);
   const app = createApp({ config, service, repo, chain, verifyIdToken, logger });
 

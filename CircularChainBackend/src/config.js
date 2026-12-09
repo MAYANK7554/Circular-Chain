@@ -1,5 +1,11 @@
 'use strict';
 
+const DEFAULT_AMOY_RPCS = [
+  'https://polygon-amoy-bor-rpc.publicnode.com',
+  'https://polygon-amoy.drpc.org',
+  'https://polygon-amoy.api.onfinality.io/public',
+].join(',');
+
 /**
  * Central configuration. Everything environment-specific is read from
  * process.env so the same code runs locally, in tests and on Render.
@@ -148,8 +154,12 @@ function loadConfig(env = process.env) {
     },
 
     chain: {
-      // With only CHAIN_PRIVATE_KEY set, default to the public Polygon Amoy RPC listed in Polygon's docs.
-      rpcUrl: env.CHAIN_RPC_URL || (chainKey ? 'https://polygon-amoy.drpc.org' : ''),
+      // One URL or a comma-separated list (tried in turn). With only CHAIN_PRIVATE_KEY
+      // set, default to several public Polygon Amoy RPCs, since any single free one
+      // times out or rate-limits now and then.
+      rpcUrl: env.CHAIN_RPC_URL || (chainKey ? DEFAULT_AMOY_RPCS : ''),
+      chainId: Number(env.CHAIN_ID) || (!env.CHAIN_RPC_URL && chainKey ? 80002 : null),
+      minPriorityFeeGwei: env.CHAIN_MIN_PRIORITY_FEE_GWEI !== undefined ? Number(env.CHAIN_MIN_PRIORITY_FEE_GWEI) : 30,
       privateKey: chainKey && !chainKey.startsWith('0x') ? `0x${chainKey}` : chainKey,
       contractAddress: env.CONTRACT_ADDRESS || '',
       networkName: env.CHAIN_NAME || 'Polygon Amoy testnet',
