@@ -532,3 +532,12 @@ describe('Firebase credentials from separate variables', () => {
     assert.match(config.firebase.serviceAccountError, /does not look like a private key/);
   });
 });
+
+describe('startup error reporting', () => {
+  test('invalid Firebase credentials surface their own error, not a generic storage error', async () => {
+    const { loadConfig } = require('../src/config');
+    const { bootstrap } = require('../src/bootstrap');
+    const config = loadConfig({ NODE_ENV: 'production', FIREBASE_CLIENT_EMAIL: 'a@b.c', FIREBASE_PRIVATE_KEY: 'oops' });
+    await assert.rejects(bootstrap(config, { verifyIdToken: async () => ({}) }), /does not look like a private key/);
+  });
+});
