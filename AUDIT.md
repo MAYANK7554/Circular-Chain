@@ -87,8 +87,9 @@ Legend: ✅ fixed and verified by an automated test · ☑️ fixed, verified ma
 
 | Suite | Result |
 | --- | --- |
-| API (`CircularChainBackend`, `npm test`) | 46 passed, 0 failed, 1 skipped (live-chain test, run separately below) |
+| API (`CircularChainBackend`, `npm test`) | 62 passed, 0 failed, 2 skipped (live-chain tests, run separately below) |
 | Live-chain integration (local Hardhat node, real ethers client) | 1 passed: mint, status and custody txs confirmed; contract state read back independently |
+| Contract auto-deploy (local Hardhat node) | 1 passed: API deploys its own contract, anchors a product registered while off-chain (status synced on-chain), reuses the contract after restart |
 | Smart contract (`npm run test:contracts`) | 7 passed |
 | Dashboard unit tests | 8 passed |
 | Dashboard lint / build | 0 errors, 0 warnings / builds |
@@ -120,5 +121,5 @@ Deployed: API on Render (`https://circularchain-api.onrender.com`, free plan, Fi
 ## Remaining actions
 
 1. **Rotate the service-account key** that was shared in a chat: delete it under Google Cloud → IAM → Service accounts → `firebase-adminsdk-fbsvc@…` → Keys, after `FIREBASE_PRIVATE_KEY` on Render holds a different key.
-2. **Optional blockchain:** a new testnet-only wallet funded from the Polygon faucet, `npm run deploy:amoy`, then `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY`, `CONTRACT_ADDRESS` on Render.
+2. **Optional blockchain:** a new testnet-only wallet funded from the Polygon faucet, then its key as `CHAIN_PRIVATE_KEY` on Render. The API deploys the contract itself on startup.
 3. **Mobile:** `EXPO_PUBLIC_API_URL=https://circularchain-api.onrender.com` in `circularchain-mobile/.env` or the EAS build environment.

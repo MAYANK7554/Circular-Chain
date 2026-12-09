@@ -75,16 +75,18 @@ The end-to-end suite starts the Firebase Auth emulator, the API and the dashboar
 | `NODE_ENV` | `production` |
 | `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | From the service-account key file (Firebase console → Project settings → Service accounts → *Generate new private key*): its `client_email` and `private_key` values. Alternatively put the whole file in `FIREBASE_SERVICE_ACCOUNT`. Required: the server refuses to start in production without durable storage. |
 | `CORS_ORIGINS` | `https://circular-chain-tau.vercel.app` |
-| `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY`, `CONTRACT_ADDRESS` | Optional, enables on-chain anchoring (see below) |
+| `CHAIN_PRIVATE_KEY` | Optional, enables on-chain anchoring (see below). `CHAIN_RPC_URL` and `CONTRACT_ADDRESS` are optional overrides |
 
 **Dashboard on Vercel.** Root directory `CircularChainFrontend/circularchain-dashboard-v2`, framework Vite, environment variable `VITE_API_URL=https://<your-service>.onrender.com`. Then redeploy (Vite inlines the value at build time).
 
 **Firebase.** Add each dashboard domain under Authentication → Settings → Authorized domains (production is already authorized; preview domains are not).
 
 **Blockchain (optional).**
-1. Create a new wallet used only for this app. Fund it with test POL from the [Polygon faucet](https://faucet.polygon.technology/).
-2. Put its key in `CircularChainBackend/.env` as `CHAIN_PRIVATE_KEY` and run `npm --prefix CircularChainBackend run deploy:amoy`.
-3. Set `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY` and the printed `CONTRACT_ADDRESS` on Render. `/api/health?deep=true` reports the signer balance and whether the contract is deployed.
+1. Create a new wallet used only for this app. Fund it with test POL from the [Polygon faucet](https://faucet.polygon.technology/) (Amoy).
+2. Set `CHAIN_PRIVATE_KEY` on Render. On startup the API deploys the `ProductPassport` contract with that wallet (Polygon Amoy by default), remembers the address in Firestore and reuses it after restarts. No local deploy step is needed.
+3. Check `/api/config`: `enabled: true` with the contract address. If it says off-chain, the `reason` explains why and `signer` is the wallet address to fund; fix it and restart the service. Existing products can be put on-chain with the anchor action (`POST /api/returns/:id/anchor`).
+
+To use a contract you deployed yourself (`npm --prefix CircularChainBackend run deploy:amoy`), set `CONTRACT_ADDRESS` too; the wallet must be the contract owner.
 
 ## Security notes
 
