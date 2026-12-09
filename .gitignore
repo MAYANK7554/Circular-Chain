@@ -73,3 +73,13 @@ typechain-types/
 # Temporary folders
 tmp/
 temp/
+
+# Local API data (file storage)
+CircularChainBackend/data/
+
+# E2E artifacts
+e2e/screenshots/
+e2e/node_modules/
+
+# Firebase CLI cache
+.firebase/

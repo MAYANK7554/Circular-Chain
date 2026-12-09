@@ -1,0 +1,35 @@
+# Render Blueprint for the CircularChain API (free plan).
+# Render dashboard > New > Blueprint > select this repository, or copy these
+# settings into an existing web service.
+services:
+  - type: web
+    name: circularchain-api
+    runtime: node
+    plan: free
+    rootDir: CircularChainBackend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: FIREBASE_PROJECT_ID
+        value: circular-chain-6769e
+      - key: CORS_ORIGINS
+        value: https://circular-chain-tau.vercel.app
+      # Secrets: set these in the Render dashboard (never in git).
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: CORS_ORIGIN_REGEX
+        sync: false
+      - key: CHAIN_RPC_URL
+        sync: false
+      - key: CHAIN_PRIVATE_KEY
+        sync: false
+      - key: CONTRACT_ADDRESS
+        sync: false

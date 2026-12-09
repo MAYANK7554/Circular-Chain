@@ -1,6 +1,22 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
+import { Alert, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../../context/AuthContext';
+
+function SignOutButton() {
+  const { signOut } = useAuth();
+  const confirm = () =>
+    Alert.alert('Sign out', 'Do you want to sign out of CircularChain?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
+    ]);
+  return (
+    <TouchableOpacity onPress={confirm} accessibilityLabel="Sign out" style={{ paddingHorizontal: 16 }}>
+      <Ionicons name="log-out-outline" size={24} color="#fff" />
+    </TouchableOpacity>
+  );
+}
 
 export default function AppLayout() {
   return (
@@ -35,6 +51,7 @@ export default function AppLayout() {
             <Ionicons name={focused ? 'home' : 'home-outline'} size={28} color={color} />
           ),
           headerTitle: 'CircularChain Associate App',
+          headerRight: () => <SignOutButton />,
         }}
       />
       <Tabs.Screen

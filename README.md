@@ -1,206 +1,101 @@
-# CircularChain - Blockchain Product Passport System
+# CircularChain
 
-A comprehensive blockchain-based system for creating and tracking product passports to promote circular economy principles.
+**Digital product passports for the circular economy.** Returned products are registered (manually or by scanning a QR code), inspected, graded, resold or recycled, and every step is recorded in an auditable history that can be anchored on a blockchain.
 
-## 🏗️ Project Structure
+- **Live dashboard:** https://circular-chain-tau.vercel.app
+- **Stack:** React 18 + Chakra UI (Vite) · Node.js/Express API · Firebase Authentication · Cloud Firestore · Solidity (ERC-721) + ethers.js · Expo / React Native mobile app
+
+## Features
+
+| Area | What works |
+| --- | --- |
+| Authentication | Google sign-in (Firebase). Every API request carries a Firebase ID token that the server verifies; unverified emails are refused. |
+| Products | Register manually or by **QR code** (camera or photo upload in the browser, camera in the mobile app). Status workflow: *Pending Inspection → Like New / Needs Refurbishment / Recycle*. Full status history. |
+| Ownership | Only the current owner can change status, transfer or delete. Transfers keep the previous owner's read access to history. |
+| Marketplace | Other users can send **buying inquiries** on resellable products; owners accept or decline. Pending inquiries close automatically when a product is transferred or deleted. |
+| Notifications | In-app notifications for new inquiries, responses and products transferred to you, with unread badge. |
+| Analytics & partners | Status breakdown, 14-day registrations, inquiry acceptance rate, on-chain coverage; partners derived from real transfers and inquiries. |
+| Sharing & export | Public, read-only **product passport** links (no email addresses), CSV/JSON export, shareable summary. |
+| Blockchain | Optional real anchoring on Polygon Amoy (or any EVM testnet): each product is minted as an ERC-721 passport; status changes and custody transfers are real transactions linked to the block explorer. When not configured, records are clearly labelled **off-chain**. No transaction hashes or statistics are simulated. |
+| Privacy | Other users' emails are masked (`al***@example.com`); custody on-chain is stored as keccak256 hashes only. |
+
+## Architecture
 
 ```
-CircularChain/
-├── circularchain-mobile/          # React Native mobile app (Expo)
-├── CircularChainFrontend/          # Frontend applications
-│   ├── circularchain-frontend/     # Main web frontend
-│   └── circularchain-dashboard-v2/ # Dashboard v2
-├── CircularChainBackend/           # Hardhat blockchain backend
-└── package.json                   # Root workspace configuration
+┌──────────────────────┐      HTTPS + Firebase ID token      ┌───────────────────────────┐
+│ Dashboard (Vercel)   │ ──────────────────────────────────▶ │ API (Render, Express)     │
+│ React · Chakra UI    │                                      │ auth · validation · rate  │
+├──────────────────────┤                                      │ limits · ownership rules  │
+│ Mobile app (Expo)    │ ──────────────────────────────────▶ │                           │
+└─────────┬────────────┘                                      └──────┬──────────────┬─────┘
+          │ Google sign-in                                            │              │ ethers.js (optional)
+          ▼                                                           ▼              ▼
+   Firebase Authentication                                   Cloud Firestore   ProductPassport.sol
+                                                             (free tier)       on Polygon Amoy
 ```
 
-## 🚀 Quick Start
+| Path | Contents |
+| --- | --- |
+| `CircularChainFrontend/circularchain-dashboard-v2` | Web dashboard (deployed to Vercel) |
+| `CircularChainBackend` | API server (`server.js`, `src/`), smart contract (`contracts/`), tests |
+| `circularchain-mobile` | Expo app: QR scanner and product lookup |
+| `e2e` | Browser end-to-end suite (Playwright + Firebase Auth emulator) |
 
-### Prerequisites
-- Node.js (v16 or later)
-- npm or yarn
-- Expo CLI (for mobile development)
-- MetaMask or other Web3 wallet
+## Local development
 
-### Installation
-
-1. Clone the repository and install all dependencies:
-```bash
-npm run install:all
-```
-
-2. Set up environment variables:
-```bash
-# Copy and configure environment files
-cp CircularChainBackend/.env.example CircularChainBackend/.env
-```
-
-### Development
-
-Start all services:
-```bash
-# Mobile app
-npm run dev:mobile
-
-# Main frontend
-npm run dev:frontend
-
-# Dashboard v2
-npm run dev:dashboard
-
-# Backend server
-npm run dev:backend
-```
-
-### Building
-
-Build all projects:
-```bash
-npm run build:mobile
-npm run build:frontend
-npm run build:dashboard
-```
-
-## 📱 Mobile App (Expo/React Native)
-
-Located in `circularchain-mobile/`
-
-**Key Features:**
-- QR code scanning for product verification
-- Product passport viewing
-- Cross-platform (iOS/Android)
-
-**Tech Stack:**
-- React Native with Expo
-- Expo Router for navigation
-- Axios for API calls
-- Expo Camera for QR scanning
-
-**Commands:**
-```bash
-cd circularchain-mobile
-npm run start      # Start development server
-npm run android    # Run on Android
-npm run ios        # Run on iOS
-npm run web        # Run on web
-```
-
-## 🌐 Frontend Applications
-
-### Main Frontend (`CircularChainFrontend/circularchain-frontend/`)
-
-**Tech Stack:**
-- React 18
-- Vite
-- Chakra UI
-- Axios
-- Firebase integration
-
-**Features:**
-- Product registration and minting
-- Product passport viewing
-- Google OAuth integration
-
-### Dashboard v2 (`CircularChainFrontend/circularchain-dashboard-v2/`)
-
-**Tech Stack:**
-- React 19
-- Vite
-- Chakra UI 3.x
-- Modern build tools
-
-**Features:**
-- Enhanced dashboard interface
-- Modern UI components
-- Improved performance
-
-## ⛓️ Backend (Blockchain)
-
-Located in `CircularChainBackend/`
-
-**Tech Stack:**
-- Hardhat
-- Solidity
-- OpenZeppelin contracts
-- Express.js server
-- Ethers.js
-
-**Features:**
-- Smart contract deployment
-- Product passport NFT minting
-- Express API server
-- Contract interaction endpoints
-
-**Commands:**
-```bash
-cd CircularChainBackend
-npx hardhat compile        # Compile contracts
-npx hardhat test          # Run tests
-npx hardhat run scripts/deploy.ts  # Deploy contracts
-node server.js            # Start API server
-```
-
-## 🧪 Testing
+Requirements: Node.js 20+.
 
 ```bash
-# Test blockchain contracts
-npm run test:backend
-
-# Lint all projects
-npm run lint:mobile
-npm run lint:frontend
-npm run lint:dashboard
+./setup.sh               # installs everything and creates .env files from the examples
+npm run dev:backend      # API on http://localhost:3001 (stores data in CircularChainBackend/data/db.json)
+npm run dev:dashboard    # dashboard on http://localhost:5173
 ```
 
-## 🔧 Configuration
+The dashboard uses `http://localhost:3001` automatically in development. Configuration lives in the `.env.example` files:
 
-### Environment Variables
+- `CircularChainBackend/.env.example`: port, CORS, Firebase, storage, blockchain, rate limits
+- `CircularChainFrontend/circularchain-dashboard-v2/.env.example`: `VITE_API_URL`
+- `circularchain-mobile/.env.example`: `EXPO_PUBLIC_API_URL`
 
-Create `.env` files in the respective directories:
+## Testing
 
-**CircularChainBackend/.env:**
+```bash
+npm test                 # API (47), smart contract (7) and dashboard unit tests (8)
+npm run test:e2e         # 34 browser scenarios: two users, every screen, against the real API
 ```
-PRIVATE_KEY=your_private_key
-INFURA_API_KEY=your_infura_key
-ETHERSCAN_API_KEY=your_etherscan_key
-```
 
-### VS Code Configuration
+The end-to-end suite starts the Firebase Auth emulator, the API and the dashboard, then drives the UI with Playwright (first run: `cd e2e && npm install && npx playwright install chromium`). A real-chain integration test (`CircularChainBackend/api-tests/chain.integration.test.js`) mints, updates and transfers passports on a local Hardhat node and verifies the contract state independently. CI runs on every push and pull request.
 
-The workspace includes VS Code settings for optimal development experience with:
-- ESLint integration
-- TypeScript support
-- Expo tools
-- React development tools
+## Deployment
 
-## 📚 API Documentation
+**API on Render** (free plan). The repository includes a `render.yaml` blueprint. Settings: root directory `CircularChainBackend`, build `npm ci --omit=dev`, start `npm start`, health check `/api/health`.
 
-### Backend Endpoints
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | From the service-account key file (Firebase console → Project settings → Service accounts → *Generate new private key*): its `client_email` and `private_key` values. Alternatively put the whole file in `FIREBASE_SERVICE_ACCOUNT`. Required: the server refuses to start in production without durable storage. |
+| `CORS_ORIGINS` | `https://circular-chain-tau.vercel.app` |
+| `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY`, `CONTRACT_ADDRESS` | Optional, enables on-chain anchoring (see below) |
 
-- `GET /api/products/:id` - Get product passport
-- `POST /api/products` - Create new product passport
-- `POST /api/mint` - Mint product passport NFT
+**Dashboard on Vercel.** Root directory `CircularChainFrontend/circularchain-dashboard-v2`, framework Vite, environment variable `VITE_API_URL=https://<your-service>.onrender.com`. Then redeploy (Vite inlines the value at build time).
 
-### Smart Contract Functions
+**Firebase.** Add each dashboard domain under Authentication → Settings → Authorized domains (production is already authorized; preview domains are not).
 
-- `mintProductPassport()` - Mint new product passport
-- `getProductPassport()` - Retrieve product data
-- `updateProductPassport()` - Update product information
+**Blockchain (optional).**
+1. Create a new wallet used only for this app. Fund it with test POL from the [Polygon faucet](https://faucet.polygon.technology/).
+2. Put its key in `CircularChainBackend/.env` as `CHAIN_PRIVATE_KEY` and run `npm --prefix CircularChainBackend run deploy:amoy`.
+3. Set `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY` and the printed `CONTRACT_ADDRESS` on Render. `/api/health?deep=true` reports the signer balance and whether the contract is deployed.
 
-## 🤝 Contributing
+## Security notes
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run tests and linting
-5. Submit a pull request
+- Identity always comes from the verified Firebase token, never from request bodies.
+- Authorization is enforced server-side for every mutation; inquiries are visible only to buyer and owner.
+- Helmet headers, CORS allow-list, per-IP rate limits, 32 KB body limit, input validation and JSON error responses.
+- Secrets live only in environment variables; `.env` files are git-ignored. The Firebase web config in the dashboard identifies the project and is not a secret.
+- Firestore is accessed only by the API through the Admin SDK. Keep Firestore security rules locked (deny all client access).
 
-## 📄 License
+See [AUDIT.md](./AUDIT.md) for the full list of issues found and fixed, with test evidence.
 
-MIT License - see LICENSE file for details
+## License
 
-## 🔗 Links
-
-- [Documentation](./docs/)
-- [Smart Contract Address](./CircularChainBackend/README.md)
-- [API Documentation](./CircularChainBackend/API.md)
+MIT
