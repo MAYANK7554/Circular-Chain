@@ -98,18 +98,27 @@ Legend: ✅ fixed and verified by an automated test · ☑️ fixed, verified ma
 
 End-to-end scenarios (two users, separate sessions, real API): login; empty-state stats; Add Product validation, manual registration, duplicate rejection; QR registration from an image and a non-QR image error; status update with history; View Details with off-chain disclosure and passport link copy; search, filter, sort; clear filters; CSV and JSON export; empty inquiry export; share summary; masked owner and hidden owner actions for other users; inquiry validation and send; API-level 403/401 checks with a real token; notification badge and deep link; accept; buyer notification and contact; decline; transfer validation and transfer; new owner control and mark-all-read; partners; analytics; profile; preferences persisted across reload; help with live API status; dark mode; delete with cancel and confirm; public passport signed out without emails; mobile and tablet overflow; unverified account refused; logout.
 
-### Not verified in this environment
+### Live production check (9 December 2026)
 
-- **Real Google sign-in popup**: Google's hosts are unreachable from the test sandbox; sign-in was tested through the same Firebase SDK with the Auth emulator and a Google credential.
-- **Firestore against your project**: needs your service account; the adapter was tested against a Firestore stub that enforces Firestore's constraints, and startup against an unreachable Firestore fails fast with a clear error.
+Deployed: API on Render (`https://circularchain-api.onrender.com`, free plan, Firestore storage), dashboard on Vercel (`https://circular-chain-tau.vercel.app`, `VITE_API_URL` set).
+
+| Check | Result |
+| --- | --- |
+| `/api/health` | `ok`, storage `firestore`, durable `true`, blockchain off-chain |
+| Unauthenticated / invalid token requests | 401 |
+| Dashboard bundle | points to the Render API; no `localhost:3001` or `192.168.1.6` |
+| Signed-in session (real Google account) | all API calls 200, no console errors |
+| Add product → status update → history → View Details → public passport (no emails) → Analytics → Partners → Notifications → Profile → Help (live status) → Delete | all worked |
+| Persistence | the test product's document appeared in the Firestore `products` collection; deleted afterwards |
+
+### Not verified
+
+- **Transfers and buying inquiries on the live site** need a second account; they pass in the 34-scenario end-to-end suite.
 - **Polygon Amoy**: needs a funded wallet; the identical code path was tested end to end on a local Hardhat chain.
 - **Mobile app on a device**: type-checked, linted and bundled; not run on a phone.
-- **Render and Vercel deployments**: require the settings below.
 
-## Actions needed outside the repository
+## Remaining actions
 
-1. **Firebase:** generate a service-account key (Project settings → Service accounts). Enable Cloud Firestore if it is not enabled yet (Native mode, free Spark plan), and publish `firestore.rules` (console → Firestore → Rules, or `firebase deploy --only firestore:rules`).
-2. **Render:** set `NODE_ENV=production`, `FIREBASE_SERVICE_ACCOUNT`, `CORS_ORIGINS=https://circular-chain-tau.vercel.app`; root directory `CircularChainBackend`, build `npm ci --omit=dev`, start `npm start`, health check `/api/health` (or create the service from `render.yaml`).
-3. **Vercel:** set `VITE_API_URL=https://<render-service>.onrender.com` and redeploy; root directory `CircularChainFrontend/circularchain-dashboard-v2`.
-4. **Optional blockchain:** a new testnet-only wallet funded from the Polygon faucet, `npm run deploy:amoy`, then `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY`, `CONTRACT_ADDRESS` on Render.
-5. **Mobile:** `EXPO_PUBLIC_API_URL` in `circularchain-mobile/.env` or the EAS build environment.
+1. **Rotate the service-account key** that was shared in a chat: delete it under Google Cloud → IAM → Service accounts → `firebase-adminsdk-fbsvc@…` → Keys, after `FIREBASE_PRIVATE_KEY` on Render holds a different key.
+2. **Optional blockchain:** a new testnet-only wallet funded from the Polygon faucet, `npm run deploy:amoy`, then `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY`, `CONTRACT_ADDRESS` on Render.
+3. **Mobile:** `EXPO_PUBLIC_API_URL=https://circularchain-api.onrender.com` in `circularchain-mobile/.env` or the EAS build environment.
