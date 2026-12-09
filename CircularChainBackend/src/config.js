@@ -82,8 +82,10 @@ function loadConfig(env = process.env) {
     serviceAccountError = `Invalid Firebase service account settings: ${err.message}`;
   }
 
-  const storage =
-    env.STORAGE || (serviceAccount || env.FIRESTORE_EMULATOR_HOST ? 'firestore' : isTest ? 'memory' : 'file');
+  // Credentials that are present but invalid still select Firestore, so startup
+  // fails with the specific credential error instead of a generic storage error.
+  const wantsFirestore = serviceAccount || serviceAccountError || env.FIRESTORE_EMULATOR_HOST;
+  const storage = env.STORAGE || (wantsFirestore ? 'firestore' : isTest ? 'memory' : 'file');
 
   const chainKey = env.CHAIN_PRIVATE_KEY || '';
 
