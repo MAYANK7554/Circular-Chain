@@ -9,7 +9,7 @@ const hashEmail = (email) => ethers.keccak256(ethers.toUtf8Bytes(String(email).t
  * Real on-chain anchoring through the ProductPassport contract.
  *
  * Enabled only when CHAIN_RPC_URL, CHAIN_PRIVATE_KEY and CONTRACT_ADDRESS are
- * all set. When disabled the API stores records off-chain and reports
+ * all set (CONTRACT_ADDRESS can come from the automatic deploy in chain-setup.js). When disabled the API stores records off-chain and reports
  * chain.status = "disabled"; it never invents transaction hashes.
  */
 function createChain(chainConfig, logger = console) {
@@ -20,9 +20,19 @@ function createChain(chainConfig, logger = console) {
   if (!contractAddress) missing.push('CONTRACT_ADDRESS');
 
   if (missing.length) {
+    let signer;
+    try {
+      if (privateKey) signer = new ethers.Wallet(privateKey).address;
+    } catch {
+      /* reported below */
+    }
+    const reason = chainConfig.setupError
+      ? `Contract auto-deploy failed: ${chainConfig.setupError}`
+      : `Not configured (missing ${missing.join(', ')})`;
     return {
       enabled: false,
-      info: () => ({ enabled: false, mode: 'off-chain', reason: `Not configured (missing ${missing.join(', ')})` }),
+      // The signer address is public; showing it tells the operator which wallet to fund.
+      info: () => ({ enabled: false, mode: 'off-chain', reason, ...(signer ? { signer } : {}) }),
     };
   }
 

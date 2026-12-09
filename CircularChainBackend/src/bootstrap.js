@@ -8,6 +8,7 @@ const {
 } = require('./store/persistence');
 const { createService } = require('./service');
 const { createChain } = require('./chain');
+const { resolveChainConfig } = require('./chain-setup');
 const { createApp } = require('./app');
 const { createFirebaseVerifier, getFirebaseAdmin } = require('./auth');
 
@@ -50,7 +51,7 @@ async function bootstrap(config, overrides = {}) {
   const repo = new Repository(persistence);
   await repo.init();
 
-  const chain = overrides.chain || createChain(config.chain, logger);
+  const chain = overrides.chain || createChain(await resolveChainConfig(config.chain, repo, logger), logger);
   const service = createService({ repo, chain, logger });
   const verifyIdToken = overrides.verifyIdToken || createFirebaseVerifier(config.firebase);
   const app = createApp({ config, service, repo, chain, verifyIdToken, logger });

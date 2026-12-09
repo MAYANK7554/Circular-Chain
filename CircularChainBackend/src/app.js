@@ -89,8 +89,9 @@ function createApp({ config, service, repo, chain, verifyIdToken, logger = conso
   app.get('/api/health', healthHandler);
 
   app.get('/api/config', (_req, res) => {
-    const { enabled, mode, network, contractAddress, explorerUrl, reason } = chain.info();
-    res.json({ blockchain: { enabled, mode, network, contractAddress, explorerUrl, reason } });
+    // signer is the API wallet's public address (never the key).
+    const { enabled, mode, network, contractAddress, explorerUrl, reason, signer } = chain.info();
+    res.json({ blockchain: { enabled, mode, network, contractAddress, explorerUrl, reason, signer } });
   });
 
   app.get(

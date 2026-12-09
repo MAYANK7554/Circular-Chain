@@ -80,7 +80,34 @@ function createService({ repo, chain, logger = console }) {
         });
         throw err;
       }
+      await syncLateStatus(productId);
     });
+  }
+
+  /**
+   * A passport anchored after the fact (e.g. via "anchor" on an older product)
+   * is minted with the initial status. If the product has moved on since,
+   * write its current status on-chain too and attach the tx to the latest
+   * status entry, so the chain matches what the app shows.
+   */
+  async function syncLateStatus(productId) {
+    const product = repo.get('products', productId);
+    if (!product || product.chain?.status !== 'confirmed' || product.currentStatus === STATUS.PENDING) return;
+    const latest = [...product.history].reverse().find((h) => h.type === 'status');
+    if (!latest || latest.status !== product.currentStatus || latest.chain?.status === 'confirmed') return;
+    try {
+      const { txHash } = await chain.updateStatus(product.chain.tokenId, product.currentStatus);
+      await patchProduct(productId, (p) => {
+        const e = p.history.find((h) => h.id === latest.id);
+        if (e) e.chain = { status: 'confirmed', txHash };
+      });
+    } catch (err) {
+      await patchProduct(productId, (p) => {
+        const e = p.history.find((h) => h.id === latest.id);
+        if (e) e.chain = { status: 'failed', error: chainFailure(err) };
+      });
+      throw err;
+    }
   }
 
   function scheduleHistoryTx(productId, entryId, label, send) {

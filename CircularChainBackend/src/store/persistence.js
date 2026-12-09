@@ -3,7 +3,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const COLLECTIONS = ['products', 'inquiries', 'notifications'];
+// `settings` holds server-level records such as the auto-deployed contract address.
+const COLLECTIONS = ['products', 'inquiries', 'notifications', 'settings'];
+const emptyCollections = (make) => Object.fromEntries(COLLECTIONS.map((c) => [c, make()]));
 
 /** Keeps nothing on disk. Used by the automated tests. */
 function createMemoryPersistence() {
@@ -11,7 +13,7 @@ function createMemoryPersistence() {
     kind: 'memory',
     durable: false,
     async load() {
-      return { products: [], inquiries: [], notifications: [] };
+      return emptyCollections(() => []);
     },
     async put() {},
     async remove() {},
@@ -24,7 +26,7 @@ function createMemoryPersistence() {
  */
 function createFilePersistence(filePath) {
   const absolute = path.resolve(filePath);
-  let data = { products: {}, inquiries: {}, notifications: {} };
+  const data = emptyCollections(() => ({}));
   let writing = Promise.resolve();
 
   function flush() {

@@ -17,7 +17,7 @@ All `/api/*` routes except health, config and public passports require `Authoriz
 | Method | Path | Who | Description |
 | --- | --- | --- | --- |
 | GET | `/api/health` (`/health`) | public | Status, storage kind, blockchain mode. `?deep=true` adds chain checks |
-| GET | `/api/config` | public | Blockchain mode, network, explorer URL |
+| GET | `/api/config` | public | Blockchain mode, network, contract, explorer URL, signer address |
 | GET | `/api/public/passports/:id` | public | Read-only passport without email addresses |
 | GET | `/api/me` | user | Verified identity |
 | GET | `/api/returns` | user | Products (others' emails masked). Filters: `productID`, `mine=true` |
@@ -25,7 +25,7 @@ All `/api/*` routes except health, config and public passports require `Authoriz
 | GET | `/api/returns/:id` | user | One product |
 | PUT | `/api/returns/:id/status` | owner | `{ newStatus }`: Returned - Pending Inspection, Like New, Needs Refurbishment, Recycle |
 | POST | `/api/returns/:id/transfer` | owner | `{ newOwnerEmail }` |
-| POST | `/api/returns/:id/anchor` | owner | Retry a failed blockchain mint |
+| POST | `/api/returns/:id/anchor` | owner | Put a product on-chain (retry a failed mint, or anchor one registered while blockchain was off; its current status is written too) |
 | DELETE | `/api/returns/:id` | owner | Delete and close pending inquiries |
 | GET | `/api/buying-inquiries` | user | Inquiries where caller is buyer or owner |
 | POST | `/api/buying-inquiries` | user | `{ productId, buyerName, message, buyerPhone?, offerPrice?, urgency? }` |
@@ -40,9 +40,9 @@ All `/api/*` routes except health, config and public passports require `Authoriz
 
 ## Blockchain
 
-Set `CHAIN_RPC_URL`, `CHAIN_PRIVATE_KEY` and `CONTRACT_ADDRESS` to anchor products on-chain: registration mints a passport, status changes call `updateStatus`, transfers call `transferCustody` with `keccak256(email)`. Transactions run in a background queue; each product and history entry records `pending` / `confirmed` (with tx hash) / `failed` / `skipped`. Without these variables, products are stored with `chain.status = "disabled"` and no hashes.
+Set `CHAIN_PRIVATE_KEY` (a funded testnet wallet) to anchor products on-chain. `CHAIN_RPC_URL` defaults to the public Polygon Amoy RPC. Without `CONTRACT_ADDRESS` the API deploys `ProductPassport` itself on first start, stores the address in the `settings` collection and reuses it after restarts (`CHAIN_AUTO_DEPLOY=false` turns this off). Once enabled: registration mints a passport, status changes call `updateStatus`, transfers call `transferCustody` with `keccak256(email)`. Transactions run in a background queue; each product and history entry records `pending` / `confirmed` (with tx hash) / `failed` / `skipped`. Without a key, products are stored with `chain.status = "disabled"` and no hashes.
 
 ```bash
 npm run check:wallet      # prints the signer address to fund
-npm run deploy:amoy       # deploys ProductPassport to Polygon Amoy
+npm run deploy:amoy       # optional manual deploy (then set CONTRACT_ADDRESS)
 ```
