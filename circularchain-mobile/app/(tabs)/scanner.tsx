@@ -45,9 +45,9 @@ export default function ScannerScreen() {
     getCameraPermissions();
   }, []);
 
-  // Pulse animation for scan area
+  // Pulse animation for scan area (stopped when the screen unmounts)
   useEffect(() => {
-    const pulse = () => {
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnimation, {
           toValue: 1.1,
@@ -59,10 +59,11 @@ export default function ScannerScreen() {
           duration: 1000,
           useNativeDriver: true,
         }),
-      ]).start(() => pulse());
-    };
-    pulse();
-  }, []);
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulseAnimation]);
 
   // Fade in animation
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function ScannerScreen() {
       duration: 500,
       useNativeDriver: true,
     }).start();
-  }, []);
+  }, [fadeAnimation]);
 
   const registerProduct = async (productId: string) => {
     setIsLoading(true);
@@ -204,24 +205,27 @@ export default function ScannerScreen() {
     });
   };
 
+  // History entries for transfers read "Transferred to …" (owners) or "Ownership transferred" (others).
+  const isTransfer = (status: string) => status.startsWith('Transferred to') || status === 'Ownership transferred';
+
   const getStatusColor = (status: string) => {
+    if (isTransfer(status)) return '#8B5CF6';
     switch (status) {
       case 'Like New': return '#10B981';
       case 'Needs Refurbishment': return '#F59E0B';
       case 'Recycle': return '#EF4444';
       case 'Returned - Pending Inspection': return '#3B82F6';
-      case 'Transferred to Partner': return '#8B5CF6';
       default: return '#6B7280';
     }
   };
 
   const getStatusIcon = (status: string) => {
+    if (isTransfer(status)) return 'people';
     switch (status) {
       case 'Like New': return 'checkmark-circle';
       case 'Needs Refurbishment': return 'build';
       case 'Recycle': return 'trash';
       case 'Returned - Pending Inspection': return 'time';
-      case 'Transferred to Partner': return 'people';
       default: return 'help-circle';
     }
   };

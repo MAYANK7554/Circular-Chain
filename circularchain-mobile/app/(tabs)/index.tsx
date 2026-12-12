@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -41,6 +41,24 @@ interface Stats {
   weeklyGrowth: number;
 }
 
+function calculateStats(products: Product[], email?: string | null): Stats {
+  const total = products.length;
+  const myProducts = products.filter(p => p.owner?.toLowerCase() === email?.toLowerCase()).length;
+  const likeNew = products.filter(p => p.currentStatus === 'Like New').length;
+  const refurbished = products.filter(p => p.currentStatus === 'Needs Refurbishment').length;
+  const recycled = products.filter(p => p.currentStatus === 'Recycle').length;
+  
+  return {
+    totalProducts: total,
+    myProducts,
+    likeNew,
+    refurbished,
+    recycled,
+    // Real figure: products registered in the last 7 days.
+    weeklyGrowth: products.filter(p => Date.now() - new Date(p.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000).length,
+  };
+}
+
 export default function HomeScreen() {
   const [products, setProducts] = useState<Product[]>([]);
   const [stats, setStats] = useState<Stats>({
@@ -59,10 +77,6 @@ export default function HomeScreen() {
   const slideAnimation = useRef(new Animated.Value(50)).current;
 
   useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  useEffect(() => {
     // Start animations
     Animated.parallel([
       Animated.timing(fadeAnimation, {
@@ -76,38 +90,24 @@ export default function HomeScreen() {
         useNativeDriver: true,
       }),
     ]).start();
-  }, []);
+  }, [fadeAnimation, slideAnimation]);
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     try {
       const response = await api.get('/returns');
       setProducts(response.data);
-      calculateStats(response.data);
+      setStats(calculateStats(response.data, user?.email));
     } catch (error) {
       console.error('Error fetching products:', error);
     } finally {
       setIsLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [user?.email]);
 
-  const calculateStats = (products: Product[]) => {
-    const total = products.length;
-    const myProducts = products.filter(p => p.owner?.toLowerCase() === user?.email?.toLowerCase()).length;
-    const likeNew = products.filter(p => p.currentStatus === 'Like New').length;
-    const refurbished = products.filter(p => p.currentStatus === 'Needs Refurbishment').length;
-    const recycled = products.filter(p => p.currentStatus === 'Recycle').length;
-    
-    setStats({
-      totalProducts: total,
-      myProducts,
-      likeNew,
-      refurbished,
-      recycled,
-      // Real figure: products registered in the last 7 days.
-      weeklyGrowth: products.filter(p => Date.now() - new Date(p.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000).length,
-    });
-  };
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -131,7 +131,6 @@ export default function HomeScreen() {
       case 'Needs Refurbishment': return 'build';
       case 'Recycle': return 'trash';
       case 'Returned - Pending Inspection': return 'time';
-      case 'Transferred to Partner': return 'people';
       default: return 'help-circle';
     }
   };

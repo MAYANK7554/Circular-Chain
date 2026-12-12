@@ -7,18 +7,9 @@ const InitialLayout = () => {
   const { user, loading } = useAuth();
   const router = useRouter();
 
-  console.log('InitialLayout render - loading:', loading, 'user:', user);
-
   useEffect(() => {
-    console.log('InitialLayout useEffect - loading:', loading, 'user:', user);
     if (!loading) {
-      if (user) {
-        console.log('Redirecting to tabs');
-        router.replace('/(tabs)');
-      } else {
-        console.log('Redirecting to login');
-        router.replace('/login');
-      }
+      router.replace(user ? '/(tabs)' : '/login');
     }
   }, [user, loading, router]);
 

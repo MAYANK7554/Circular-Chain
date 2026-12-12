@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios';
+import { create, AxiosError } from 'axios';
 import { auth } from '../firebaseConfig';
 
 /**
@@ -7,9 +7,9 @@ import { auth } from '../firebaseConfig';
  * For a local API on your machine, use your computer's LAN address,
  * e.g. EXPO_PUBLIC_API_URL=http://192.168.1.6:3001 (never commit it).
  */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || '').replace(/\/+$/, '');
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || '').replace(/\/+$/, '');
 
-export const api = axios.create({ baseURL: `${API_URL}/api`, timeout: 70_000 });
+export const api = create({ baseURL: `${API_URL}/api`, timeout: 70_000 });
 
 api.interceptors.request.use(async (config) => {
   if (!API_URL) throw new Error('EXPO_PUBLIC_API_URL is not set. Add it to circularchain-mobile/.env and restart Expo.');
