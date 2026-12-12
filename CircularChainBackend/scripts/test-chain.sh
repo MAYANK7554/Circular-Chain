@@ -31,4 +31,5 @@ const { abi, bytecode } = require('./src/abi/ProductPassport.json');
 })();")"
 export IT_CONTRACT_ADDRESS
 
-node --test api-tests/*.integration.test.js
+# One file at a time: every file sends transactions from the same test wallet.
+node --test --test-concurrency=1 api-tests/*.integration.test.js
