@@ -2,17 +2,9 @@
 
 const { ethers } = require('ethers');
 const { abi, bytecode } = require('./abi/ProductPassport.json');
-const { createRpc, parseRpcUrls } = require('./rpc');
+const { createRpc, parseRpcUrls, withTimeout } = require('./rpc');
 
 const settingsId = (chainId) => `chain-${chainId}`;
-
-function withTimeout(promise, ms, label) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000}s`)), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
 
 async function deployPassport(wallet) {
   const factory = new ethers.ContractFactory(abi, bytecode, wallet);
@@ -87,4 +79,4 @@ async function resolveChainConfig(chainConfig, repo, logger = console, { deploy 
   }
 }
 
-module.exports = { resolveChainConfig, deployPassport };
+module.exports = { resolveChainConfig };

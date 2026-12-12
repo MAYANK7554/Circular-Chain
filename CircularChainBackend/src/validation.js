@@ -21,8 +21,9 @@ function isEmail(value) {
 }
 
 /**
- * Tiny declarative validator. Each rule: { type, required, min, max, enum, pattern, trim }.
- * Returns a clean object containing only declared keys, or throws HttpError(400).
+ * Tiny declarative validator. Each rule: { type, required, min, max, enum, pattern, singleLine, default }.
+ * Strings are trimmed (emails also lower-cased). Returns a clean object containing only
+ * declared keys, or throws HttpError(400).
  */
 function validate(body, schema) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
@@ -95,4 +96,4 @@ function validate(body, schema) {
   return out;
 }
 
-module.exports = { HttpError, validate, normalizeEmail, isEmail };
+module.exports = { HttpError, validate, normalizeEmail };

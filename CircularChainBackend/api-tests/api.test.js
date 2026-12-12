@@ -254,11 +254,14 @@ describe('ownership transfer, inquiries, notifications and partners', () => {
   });
 
   test('create inquiry: buyer and owner come from the server, not the body', async () => {
-    const res = await ctx
-      .as(BOB)
-      .post('/api/buying-inquiries', inquiryBody({ buyerEmail: 'spoof@x.com', productOwner: 'spoof@x.com' }));
+    const res = await ctx.as(BOB).post(
+      '/api/buying-inquiries',
+      // Surrounding spaces in the id are trimmed like every other field.
+      inquiryBody({ productId: ` ${product.id} `, buyerEmail: 'spoof@x.com', productOwner: 'spoof@x.com' })
+    );
     assert.equal(res.status, 201);
     inquiry = res.body;
+    assert.equal(inquiry.productId, product.id);
     assert.equal(inquiry.buyerEmail, BOB);
     assert.equal(inquiry.productOwner, ALICE);
     assert.equal(inquiry.offerPrice, 120.5);

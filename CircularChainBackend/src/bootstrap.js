@@ -60,4 +60,4 @@ async function bootstrap(config, overrides = {}) {
   return { app, repo, service, chain };
 }
 
-module.exports = { bootstrap, createPersistence };
+module.exports = { bootstrap };

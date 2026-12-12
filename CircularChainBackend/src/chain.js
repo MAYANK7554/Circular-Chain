@@ -196,7 +196,8 @@ function createChain(chainConfig, logger = console) {
       const total = Number(await rpc.call((p) => readContract(p).totalMinted(), 'totalMinted'));
       for (let id = total - 1; id >= Math.max(0, total - maxScan); id -= 1) {
         const data = await rpc.call((p) => readContract(p).productData(BigInt(id)), 'productData');
-        if (data.productID === productID) {
+        // Skip passports retired when an earlier product with the same ID was deleted.
+        if (data.productID === productID && data.status !== 'Removed from registry') {
           return { txHash: null, tokenId: String(id), blockNumber: null, network: networkName, contractAddress, recovered: true };
         }
       }

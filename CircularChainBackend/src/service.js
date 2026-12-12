@@ -14,6 +14,8 @@ const SELLABLE_STATUSES = [STATUS.LIKE_NEW, STATUS.REFURBISH];
 const SOURCES = ['manual', 'qr', 'mobile'];
 const INQUIRY_RESPONSES = ['accepted', 'declined'];
 const MAX_NOTIFICATIONS_PER_USER = 100;
+// On-chain status given to the passport of a product deleted from the app.
+const REMOVED_STATUS = 'Removed from registry';
 
 const DEFAULT_RESPONSES = {
   accepted: 'Inquiry accepted! Please contact me to proceed.',
@@ -424,7 +426,14 @@ function createService({ repo, chain, logger = console }) {
       return product;
     });
     if (chain?.enabled && deleted.chain?.status === 'confirmed') {
-      enqueueChain(`delete ${id}`, () => chain.updateStatus(deleted.chain.tokenId, 'Removed from registry'));
+      enqueueChain(`delete ${id}`, () => chain.updateStatus(deleted.chain.tokenId, REMOVED_STATUS));
+    } else if (chain?.enabled && deleted.chain?.status === 'pending') {
+      // The mint is still queued or in flight. Jobs run in order, so by the time this
+      // runs the mint has finished; look its passport up and mark it removed too.
+      enqueueChain(`delete ${id}`, async () => {
+        const minted = await chain.findMinted(deleted.productID);
+        if (minted) await chain.updateStatus(minted.tokenId, REMOVED_STATUS);
+      });
     }
     return { message: 'Product deleted successfully', product: productView(deleted, actor.email) };
   }
@@ -468,8 +477,7 @@ function createService({ repo, chain, logger = console }) {
       offerPrice: { type: 'number', min: 0, max: 1e9, label: 'Offer price' },
       urgency: { type: 'string', enum: ['low', 'medium', 'high'], default: 'medium', label: 'Urgency' },
     });
-    // Accept numeric ids from older clients.
-    const productId = String(body.productId);
+    const { productId } = input;
 
     const inquiry = await repo.withLock(async () => {
       const product = requireProduct(productId);
@@ -655,4 +663,4 @@ function createService({ repo, chain, logger = console }) {
   };
 }
 
-module.exports = { createService, maskEmail, STATUS, SETTABLE_STATUSES, SELLABLE_STATUSES };
+module.exports = { createService };

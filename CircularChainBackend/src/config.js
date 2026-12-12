@@ -171,4 +171,4 @@ function loadConfig(env = process.env) {
   };
 }
 
-module.exports = { loadConfig, parseServiceAccount, serviceAccountFromEnv };
+module.exports = { loadConfig, serviceAccountFromEnv };

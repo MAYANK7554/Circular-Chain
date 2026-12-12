@@ -106,3 +106,34 @@ test('restart recovery: resumes a broadcast mint by hash and never mints twice',
   assert.equal(health.rpcUrls, 2);
   provider.destroy();
 });
+
+test('deleting a product while its mint is in flight retires the passport, and retries skip retired passports', { skip, timeout: 120_000 }, async () => {
+  const provider = new ethers.JsonRpcProvider(rpcUrl);
+  const contractAddress = await deployFresh(provider);
+  const contract = new ethers.Contract(contractAddress, abi, provider);
+  const env = { CHAIN_RPC_URL: rpcUrl, CHAIN_ID: '31337', CHAIN_PRIVATE_KEY: privateKey, CONTRACT_ADDRESS: contractAddress };
+  const app = await makeApp({ env, persistence: createFilePersistence(tmpFile()) });
+
+  // Delete straight after registering, before the queued mint has confirmed.
+  const first = (await app.as(alice).post('/api/returns', { productID: 'DEL-1' })).body;
+  assert.equal(first.chain.status, 'pending');
+  assert.equal((await app.as(alice).del(`/api/returns/${first.id}`)).status, 200);
+  await app.service.chainIdle();
+  assert.equal(await contract.totalMinted(), 1n);
+  assert.equal((await contract.productData(0n)).status, 'Removed from registry');
+
+  // The same product ID registered again gets its own, live passport...
+  const second = (await app.as(alice).post('/api/returns', { productID: 'DEL-1' })).body;
+  await app.service.chainIdle();
+  const secondChain = (await app.as(alice).get(`/api/returns/${second.id}`)).body.chain;
+  assert.equal(secondChain.tokenId, '1');
+
+  // ...and a retry lookup only ever finds that live one, never the retired #0.
+  const { createChain } = require('../src/chain');
+  const chain = createChain({ rpcUrl, chainId: 31337, privateKey, contractAddress });
+  assert.equal((await chain.findMinted('DEL-1')).tokenId, '1');
+  await app.as(alice).del(`/api/returns/${second.id}`);
+  await app.service.chainIdle();
+  assert.equal(await chain.findMinted('DEL-1'), null);
+  provider.destroy();
+});
