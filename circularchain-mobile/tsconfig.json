@@ -1,13 +1,7 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true,
-    "paths": {
-      // This must match the alias in babel.config.js
-      "@/*": ["./*"],
-      "@/components/*": ["./components/*"],
-      "@/app/*": ["./app/*"]
-    }
+    "strict": true
   },
   "include": [
     "**/*.ts",

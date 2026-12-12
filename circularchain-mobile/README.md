@@ -1,50 +1,26 @@
-# Welcome to your Expo app 👋
+# CircularChain mobile app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo / React Native app for registering returned products by scanning their QR code or barcode, and for checking a product's history. It talks to the same API as the web dashboard. See the [root README](../README.md) for the overall project.
 
-## Get started
+## What it does
 
-1. Install dependencies
+- **Sign in / sign up** with email and password (Firebase Auth). New accounts get a verification email; the API only accepts verified emails.
+- **Home:** your products, counts by status and recent registrations.
+- **Scanner:** reads QR codes and common barcodes (EAN-13, UPC-A, Code 128, Code 39 and others) with the back camera, then either **registers** the product or shows its **history**.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run it
 
 ```bash
-npm run reset-project
+cp .env.example .env      # set EXPO_PUBLIC_API_URL to the API, e.g. https://circularchain-api.onrender.com
+npm install
+npx expo start            # scan the QR code with Expo Go, or press a / i for an emulator
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+`EXPO_PUBLIC_API_URL` is inlined at build time. For an API running on your computer, use its LAN address (for example `http://192.168.1.6:3001`) so the phone can reach it.
 
-## Learn more
+## Checks
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npm run typecheck
+npm run lint
+```
