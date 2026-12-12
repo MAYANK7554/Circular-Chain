@@ -504,10 +504,23 @@ export default function Dashboard({ user }) {
               ? "You haven't registered any products yet."
               : 'No products have been registered yet.'}
         </Text>
+        {/* New accounts land here with nothing of their own; point them at everyone's products. */}
+        {!filtersActive && currentView === 'dashboard' && products.length > 0 && (
+          <Text color="gray.500" mt={1}>
+            {products.length === 1
+              ? '1 product is registered by other businesses.'
+              : `${products.length} products are registered by other businesses.`}
+          </Text>
+        )}
         <HStack justify="center" mt={4}>
           {filtersActive && (
             <Button variant="outline" onClick={clearFilters}>
               Clear filters
+            </Button>
+          )}
+          {!filtersActive && currentView === 'dashboard' && products.length > 0 && (
+            <Button leftIcon={<FiPackage />} variant="outline" colorScheme="blue" onClick={() => handleViewChange('products')}>
+              View all products
             </Button>
           )}
           <Button leftIcon={<FiPlus />} colorScheme="blue" onClick={addModal.onOpen}>

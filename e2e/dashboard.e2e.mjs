@@ -125,6 +125,8 @@ await step('Login: Alice signs in and sees an empty dashboard', async () => {
   await alice.getByRole('heading', { name: 'Dashboard' }).waitFor();
   await alice.getByText('Welcome back, Alice Tester!').waitFor();
   await alice.getByText("You haven't registered any products yet.").waitFor();
+  // Nobody else has products yet either, so there is nothing to point her to.
+  assert((await alice.getByRole('button', { name: 'View all products' }).count()) === 0, 'no "View all products" when nothing exists');
   await alice.screenshot({ path: `${SHOTS}/01-empty-dashboard.png` });
 });
 
@@ -261,9 +263,16 @@ await step('Share: copies a real summary of the dashboard', async () => {
 });
 
 // -------------------------------------------------------------------- bob
-await step('Bob signs in; All Products shows Alice products with masked owner', async () => {
+await step('Bob signs in; empty dashboard points him to All Products, which shows Alice products with masked owner', async () => {
   await signIn(bob, BOB);
   await bob.getByRole('heading', { name: 'Dashboard' }).waitFor();
+  // A new account with no products is pointed at everyone else's instead of an empty page.
+  await bob.getByText("You haven't registered any products yet.").waitFor();
+  await bob.getByText(/products are registered by other businesses\./).waitFor();
+  await bob.getByRole('button', { name: 'View all products' }).click();
+  await bob.getByRole('heading', { name: 'All Products' }).waitFor();
+  await bob.getByRole('button', { name: 'Open menu' }).click();
+  await bob.getByRole('button', { name: /^Dashboard/ }).click();
   await bob.getByRole('button', { name: 'Open menu' }).click();
   await bob.getByRole('button', { name: /^Products/ }).click();
   await bob.getByRole('heading', { name: 'All Products' }).waitFor();
