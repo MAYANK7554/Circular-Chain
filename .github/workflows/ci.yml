@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:contracts
+      - name: Blockchain integration tests (local Hardhat node)
+        run: npm run test:chain
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high
 

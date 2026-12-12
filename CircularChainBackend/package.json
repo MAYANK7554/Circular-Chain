@@ -6,6 +6,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test --test-concurrency=1 api-tests/*.test.js",
+    "test:chain": "./scripts/test-chain.sh",
     "test:contracts": "hardhat test",
     "compile": "hardhat compile",
     "deploy:amoy": "hardhat run scripts/deploy.ts --network amoy",
