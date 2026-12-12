@@ -60,11 +60,12 @@ The dashboard uses `http://localhost:3001` automatically in development. Configu
 ## Testing
 
 ```bash
-npm test                 # API (47), smart contract (7) and dashboard unit tests (8)
+npm test                 # API (62), smart contract (7) and dashboard unit tests (8)
+npm --prefix CircularChainBackend run test:chain   # 4 blockchain tests on a throwaway local Hardhat node
 npm run test:e2e         # 34 browser scenarios: two users, every screen, against the real API
 ```
 
-The end-to-end suite starts the Firebase Auth emulator, the API and the dashboard, then drives the UI with Playwright (first run: `cd e2e && npm install && npx playwright install chromium`). A real-chain integration test (`CircularChainBackend/api-tests/chain.integration.test.js`) mints, updates and transfers passports on a local Hardhat node and verifies the contract state independently. CI runs on every push and pull request.
+The end-to-end suite starts the Firebase Auth emulator, the API and the dashboard, then drives the UI with Playwright (first run: `cd e2e && npm install && npx playwright install chromium`). The blockchain tests (`test:chain`) start a local Hardhat node and send real transactions: minting, status updates and transfers checked against the contract, contract auto-deploy, and recovery after a restart mid-transaction. CI runs them, with everything else, on every push and pull request.
 
 ## Deployment
 

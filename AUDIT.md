@@ -87,14 +87,12 @@ Legend: ✅ fixed and verified by an automated test · ☑️ fixed, verified ma
 
 | Suite | Result |
 | --- | --- |
-| API (`CircularChainBackend`, `npm test`) | 62 passed, 0 failed, 3 skipped (live-chain tests, run separately below) |
-| Live-chain integration (local Hardhat node, real ethers client) | 1 passed: mint, status and custody txs confirmed; contract state read back independently |
-| Restart recovery and RPC failover (local Hardhat node, dead RPC listed first) | 1 passed: a broadcast mint is resumed by hash, a mint with no saved hash is found on the contract instead of minted twice, an unsent status is re-sent |
-| Contract auto-deploy (local Hardhat node) | 1 passed: API deploys its own contract, anchors a product registered while off-chain (status synced on-chain), reuses the contract after restart |
+| API (`CircularChainBackend`, `npm test`) | 62 passed, 0 failed, 4 skipped (the blockchain tests below) |
+| Blockchain integration (`npm run test:chain`: throwaway local Hardhat node, real ethers client; also runs in CI) | 4 passed: mint / status / custody txs confirmed and read back from the contract; contract auto-deploy and reuse after restart; restart recovery (resume by hash, no double mint) with a dead RPC listed first; deleting a product mid-mint retires its passport, and retries never attach to a retired passport |
 | Smart contract (`npm run test:contracts`) | 7 passed |
 | Dashboard unit tests | 8 passed |
 | Dashboard lint / build | 0 errors, 0 warnings / builds |
-| Mobile | `tsc --noEmit` clean · ESLint 0 errors (4 hook-dependency warnings on animation refs) · Android bundle exports |
+| Mobile | `tsc --noEmit` clean · ESLint 0 errors, 0 warnings · Android bundle exports |
 | Browser end-to-end (`./e2e/run.sh`) | **34 / 34 passed**, 0 failed network requests, 0 server errors. Console errors are only the deliberate 401/403/404/409 negative tests |
 | Production dependency audit | API: 0 vulnerabilities · Dashboard: 0 vulnerabilities |
 
@@ -116,11 +114,28 @@ Deployed: API on Render (`https://circularchain-api.onrender.com`, free plan, Fi
 ### Not verified
 
 - **Transfers and buying inquiries on the live site** need a second account; they pass in the 34-scenario end-to-end suite.
-- **Polygon Amoy**: needs a funded wallet; the identical code path was tested end to end on a local Hardhat chain.
+- **Polygon Amoy** (verified 9 and 12 December 2026): the API deployed its contract (`0xaEB419b8D6328F1cD00c96f9Cc592dA3c33cff43`), all 12 sample products are minted with their current status, and the 23 transactions are visible on Polygonscan.
 - **Mobile app on a device**: type-checked, linted and bundled; not run on a phone.
 
 ## Remaining actions
 
 1. **Rotate the service-account key** that was shared in a chat: delete it under Google Cloud → IAM → Service accounts → `firebase-adminsdk-fbsvc@…` → Keys, after `FIREBASE_PRIVATE_KEY` on Render holds a different key.
-2. **Optional blockchain:** a new testnet-only wallet funded from the Polygon faucet, then its key as `CHAIN_PRIVATE_KEY` on Render. The API deploys the contract itself on startup.
-3. **Mobile:** `EXPO_PUBLIC_API_URL=https://circularchain-api.onrender.com` in `circularchain-mobile/.env` or the EAS build environment.
+2. **Mobile:** `EXPO_PUBLIC_API_URL=https://circularchain-api.onrender.com` in `circularchain-mobile/.env` or the EAS build environment.
+3. **Mobile sign-in persistence:** Firebase Auth on React Native keeps the session in memory unless `@react-native-async-storage/async-storage` is added and passed to `initializeAuth`, so users sign in again after the app is fully closed.
+
+## Code audit (12 December 2026)
+
+Every file was cross-checked for imports and exports, every dependency against its use, and the API routes against every web and mobile call (all match).
+
+**Bugs fixed**
+- Buying inquiries used the raw product id instead of the validated, trimmed one (`" id "` returned 404).
+- Deleting a product while its mint was still queued left an active passport on-chain; it is now retired once the mint lands.
+- A retried mint could attach to the retired passport of an earlier, deleted product with the same id; retired passports are now skipped.
+- Mobile scanner: the pulse animation ran forever after leaving the screen; it now stops on unmount.
+- Mobile: transfer entries showed a "?" icon because the app checked for a status the API never sends.
+
+**Removed (unused)**
+- Firebase Hosting placeholder site (`y/`) and its `firebase.json` section (the dashboard is on Vercel), a duplicate root logo, the Vite template icon.
+- Mobile Expo-template leftovers: reset script and README, React logos, unused splash image and font, six theme files used only by the 404 screen, an unused Google Sign-In type stub, default Babel/Metro configs, an unreferenced `google-services.json`, debug logs that printed the user object, and 5 unused packages (`expo-image`, `expo-symbols`, `expo-web-browser`, `react-native-reanimated`, `babel-plugin-module-resolver`).
+- Dashboard: unused `@types/react` / `@types/react-dom` and an unused default export.
+- API: a duplicated timeout helper and 8 exports nothing imported.

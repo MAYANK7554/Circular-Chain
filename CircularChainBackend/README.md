@@ -7,6 +7,7 @@ npm install
 cp .env.example .env      # optional for local dev
 npm run dev               # http://localhost:3001, file storage in ./data
 npm test                  # API tests (node:test + supertest)
+npm run test:chain        # blockchain tests on a throwaway local Hardhat node
 npm run test:contracts    # Hardhat contract tests
 ```
 
