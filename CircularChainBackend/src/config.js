@@ -13,6 +13,7 @@ const DEFAULT_AMOY_RPCS = [
 
 const DEFAULT_CORS_ORIGINS = [
   'https://circular-chain-tau.vercel.app',
+  'https://circularchain.mayanksingh.tech',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:4173',

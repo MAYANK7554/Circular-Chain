@@ -2,7 +2,7 @@
 
 **Digital product passports for the circular economy.** Returned products are registered (manually or by scanning a QR code), inspected, graded, resold or recycled, and every step is recorded in an auditable history that can be anchored on a blockchain.
 
-- **Live dashboard:** https://circular-chain-tau.vercel.app
+- **Live dashboard:** https://circularchain.mayanksingh.tech (also https://circular-chain-tau.vercel.app)
 - **Stack:** React 18 + Chakra UI (Vite) · Node.js/Express API · Firebase Authentication · Cloud Firestore · Solidity (ERC-721) + ethers.js · Expo / React Native mobile app
 
 ## Features
@@ -75,12 +75,12 @@ The end-to-end suite starts the Firebase Auth emulator, the API and the dashboar
 | --- | --- |
 | `NODE_ENV` | `production` |
 | `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | From the service-account key file (Firebase console → Project settings → Service accounts → *Generate new private key*): its `client_email` and `private_key` values. Alternatively put the whole file in `FIREBASE_SERVICE_ACCOUNT`. Required: the server refuses to start in production without durable storage. |
-| `CORS_ORIGINS` | `https://circular-chain-tau.vercel.app` |
+| `CORS_ORIGINS` | `https://circular-chain-tau.vercel.app,https://circularchain.mayanksingh.tech` |
 | `CHAIN_PRIVATE_KEY` | Optional, enables on-chain anchoring (see below). `CHAIN_RPC_URL` and `CONTRACT_ADDRESS` are optional overrides |
 
 **Dashboard on Vercel.** Root directory `CircularChainFrontend/circularchain-dashboard-v2`, framework Vite, environment variable `VITE_API_URL=https://<your-service>.onrender.com`. Then redeploy (Vite inlines the value at build time).
 
-**Firebase.** Add each dashboard domain under Authentication → Settings → Authorized domains (production is already authorized; preview domains are not).
+**Firebase and CORS.** Every domain the dashboard is served from must be added in two places: Firebase → Authentication → Settings → Authorized domains (for Google sign-in), and the API's `CORS_ORIGINS` (for API calls). `circular-chain-tau.vercel.app` and `circularchain.mayanksingh.tech` are set up; Vercel preview URLs are not.
 
 **Blockchain (optional).**
 1. Create a new wallet used only for this app. Fund it with test POL from the [Polygon faucet](https://faucet.polygon.technology/) (Amoy).
