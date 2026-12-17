@@ -13,7 +13,7 @@ import {
   Image,
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../lib/api';
@@ -93,6 +93,8 @@ export default function HomeScreen() {
   }, [fadeAnimation, slideAnimation]);
 
   const fetchProducts = useCallback(async () => {
+    // The tabs can mount for a moment before the redirect to sign-in.
+    if (!user?.email) return;
     try {
       const response = await api.get('/returns');
       setProducts(response.data);
@@ -105,9 +107,12 @@ export default function HomeScreen() {
     }
   }, [user?.email]);
 
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+  // Reload whenever Home is shown, e.g. after registering a product on the Scanner tab.
+  useFocusEffect(
+    useCallback(() => {
+      fetchProducts();
+    }, [fetchProducts])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);

@@ -8,6 +8,7 @@ import {
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   sendEmailVerification,
+  sendPasswordResetEmail,
 } from 'firebase/auth';
 
 // Define the shape of the data and functions in our context
@@ -17,6 +18,7 @@ interface AuthContextType {
   signUp: (email: string, password: string) => Promise<any>;
   signIn: (email: string, password: string) => Promise<any>;
   signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
 }
 
 // Create the context, initializing it with null.
@@ -29,44 +31,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // The API only accepts verified email addresses, so an unverified account
+    // counts as signed out here; otherwise the app would open screens that
+    // cannot load anything.
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+      setUser(currentUser && currentUser.emailVerified ? currentUser : null);
       setLoading(false);
     });
     return unsubscribe;
   }, []);
 
-  // Function to sign up a new user
+  // Screens show their own progress, so these do not touch `loading`: switching
+  // it would unmount the whole app and wipe whatever the user typed.
   const signUp = async (email: string, password: string) => {
-    setLoading(true);
-    try {
-      const result = await createUserWithEmailAndPassword(auth, email, password);
-      // The API only accepts verified email addresses.
-      await sendEmailVerification(result.user);
-      return result;
-    } catch (error) {
-      throw error;
-    } finally {
-      setLoading(false);
-    }
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    await sendEmailVerification(result.user);
+    // Sign in properly once the address is verified.
+    await firebaseSignOut(auth);
+    return result;
   };
 
-  // Function to sign in an existing user
   const signIn = async (email: string, password: string) => {
-    setLoading(true);
-    try {
-      const result = await signInWithEmailAndPassword(auth, email, password);
-      return result;
-    } catch (error) {
-      throw error;
-    } finally {
-      setLoading(false);
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    if (!result.user.emailVerified) {
+      await sendEmailVerification(result.user).catch(() => {});
+      await firebaseSignOut(auth);
+      throw new Error('Please verify your email address first. We sent you a new verification link.');
     }
+    return result;
   };
 
-  // Function to sign out the current user
   const signOut = async () => {
     await firebaseSignOut(auth);
+  };
+
+  const resetPassword = async (email: string) => {
+    await sendPasswordResetEmail(auth, email);
   };
 
   // The value that will be available to all children components
@@ -76,6 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     signUp,
     signIn,
     signOut,
+    resetPassword,
   };
 
   return (

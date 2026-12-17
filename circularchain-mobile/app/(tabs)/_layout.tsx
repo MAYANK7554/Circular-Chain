@@ -1,13 +1,14 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { Alert, TouchableOpacity } from 'react-native';
+import { TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
+import { showAlert } from '../../lib/alert';
 
 function SignOutButton() {
   const { signOut } = useAuth();
   const confirm = () =>
-    Alert.alert('Sign out', 'Do you want to sign out of CircularChain?', [
+    showAlert('Sign out', 'Do you want to sign out of CircularChain?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
     ]);

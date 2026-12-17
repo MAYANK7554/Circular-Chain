@@ -4,7 +4,6 @@ import {
   Text, 
   TextInput, 
   TouchableOpacity, 
-  Alert, 
   StyleSheet, 
   KeyboardAvoidingView, 
   Platform,
@@ -14,6 +13,8 @@ import { Link, useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { showAlert } from '../lib/alert';
+import { authErrorMessage } from '../lib/authErrors';
 
 export default function SignupScreen() {
   const [email, setEmail] = useState('');
@@ -28,27 +29,27 @@ export default function SignupScreen() {
 
   const handleSignUp = async () => {
     if (!fullName || !email || !password || !confirmPassword) {
-      Alert.alert('Error', 'Please fill in all fields');
+      showAlert('Error', 'Please fill in all fields');
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
+      showAlert('Error', 'Passwords do not match');
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters long');
+      showAlert('Error', 'Password must be at least 6 characters long');
       return;
     }
 
     setLoading(true);
     try {
-      await signUp(email, password);
-      Alert.alert('Check your inbox', 'Account created! We sent you a verification email. Verify your address, then sign in again to use CircularChain.');
+      await signUp(email.trim(), password);
+      showAlert('Check your inbox', 'Account created! We sent you a verification email. Verify your address, then sign in again to use CircularChain.');
       router.replace('/login');
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      showAlert('Error', authErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -178,16 +179,6 @@ export default function SignupScreen() {
               </Text>
             </View>
 
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>OR</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            <TouchableOpacity style={styles.googleButton}>
-              <Ionicons name="logo-google" size={20} color="#667eea" />
-              <Text style={styles.googleButtonText}>Sign up with Google</Text>
-            </TouchableOpacity>
 
             <View style={styles.loginContainer}>
               <Text style={styles.loginText}>Already have an account? </Text>
@@ -287,6 +278,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0, // lets the field shrink on web so the eye icon stays inside
     fontSize: 16,
     color: '#333',
   },
@@ -322,38 +314,6 @@ const styles = StyleSheet.create({
   termsLink: {
     color: '#667eea',
     fontWeight: '500',
-  },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 20,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#e9ecef',
-  },
-  dividerText: {
-    marginHorizontal: 15,
-    color: '#666',
-    fontSize: 14,
-  },
-  googleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e9ecef',
-    borderRadius: 12,
-    paddingVertical: 15,
-    marginBottom: 25,
-  },
-  googleButtonText: {
-    color: '#667eea',
-    fontSize: 16,
-    fontWeight: '500',
-    marginLeft: 10,
   },
   loginContainer: {
     flexDirection: 'row',

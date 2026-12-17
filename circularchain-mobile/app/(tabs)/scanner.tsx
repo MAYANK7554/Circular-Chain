@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Text, 
   View, 
   StyleSheet, 
-  Alert, 
   ScrollView, 
   Modal, 
   TouchableOpacity, 
@@ -15,12 +14,13 @@ import {
   Platform
 } from 'react-native';
 import { CameraView, Camera } from 'expo-camera';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
 import { api, errorMessage } from '../../lib/api';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { showAlert } from '../../lib/alert';
 
 const { height } = Dimensions.get('window');
 
@@ -44,6 +44,17 @@ export default function ScannerScreen() {
     };
     getCameraPermissions();
   }, []);
+
+  // Tabs stay mounted, so only run the camera while this tab is open (otherwise it
+  // keeps scanning in the background), and be ready to scan again on return.
+  const [isFocused, setIsFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      setScanned(false);
+      return () => setIsFocused(false);
+    }, [])
+  );
 
   // Pulse animation for scan area (stopped when the screen unmounts)
   useEffect(() => {
@@ -81,7 +92,7 @@ export default function ScannerScreen() {
       await api.post('/returns', { productID: productId, source: 'mobile' });
 
       // Show success animation
-      Alert.alert(
+      showAlert(
         'Success! ✅',
         `Product ${productId} registered successfully!`,
         [
@@ -98,7 +109,7 @@ export default function ScannerScreen() {
         ]
       );
     } catch (error) {
-      Alert.alert(
+      showAlert(
         'Registration Failed ❌',
         errorMessage(error, 'Could not register product. Please check your connection and try again.'),
         [
@@ -124,7 +135,7 @@ export default function ScannerScreen() {
         setProductHistory(product);
         setShowHistory(true);
       } else {
-        Alert.alert(
+        showAlert(
           'Product Not Found 🔍',
           `No product found with ID: ${productId}`,
           [
@@ -137,7 +148,7 @@ export default function ScannerScreen() {
         );
       }
     } catch (error) {
-      Alert.alert(
+      showAlert(
         'Fetch Failed ❌',
         errorMessage(error, 'Could not fetch product history. Please check your connection and try again.'),
         [
@@ -149,8 +160,9 @@ export default function ScannerScreen() {
         ]
       );
     } finally {
+      // Stay paused (the "Scan Again" button re-arms the camera); otherwise the
+      // camera re-reads the same code and reopens the history as soon as it closes.
       setIsLoading(false);
-      setScanned(false);
     }
   };
 
@@ -165,7 +177,7 @@ export default function ScannerScreen() {
     
     scanTimeoutRef.current = setTimeout(() => {
       if (scanMode === 'register') {
-        Alert.alert(
+        showAlert(
           'QR Code Detected 📱',
           `Product ID: ${data}`,
           [
@@ -353,7 +365,8 @@ export default function ScannerScreen() {
         <CameraView
           style={styles.camera}
           facing="back"
-          onBarcodeScanned={scanned ? undefined : handleBarcodeScanned}
+          active={isFocused}
+          onBarcodeScanned={scanned || !isFocused ? undefined : handleBarcodeScanned}
           barcodeScannerSettings={{
             barcodeTypes: ['qr', 'pdf417', 'code128', 'code39', 'ean13', 'ean8', 'upc_a', 'upc_e'],
           }}
