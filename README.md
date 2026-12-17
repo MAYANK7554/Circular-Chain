@@ -62,6 +62,8 @@ The dashboard uses `http://localhost:3001` automatically in development. Configu
 ```bash
 npm test                 # API (62), smart contract (7) and dashboard unit tests (8)
 npm --prefix CircularChainBackend run test:chain   # 4 blockchain tests on a throwaway local Hardhat node
+./e2e/run.sh             # dashboard browser tests (34 steps)
+./e2e/run-mobile.sh      # mobile app browser tests on its web build (17 steps)
 npm run test:e2e         # 34 browser scenarios: two users, every screen, against the real API
 ```
 

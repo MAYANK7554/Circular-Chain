@@ -139,3 +139,20 @@ Every file was cross-checked for imports and exports, every dependency against i
 - Mobile Expo-template leftovers: reset script and README, React logos, unused splash image and font, six theme files used only by the 404 screen, an unused Google Sign-In type stub, default Babel/Metro configs, an unreferenced `google-services.json`, debug logs that printed the user object, and 5 unused packages (`expo-image`, `expo-symbols`, `expo-web-browser`, `react-native-reanimated`, `babel-plugin-module-resolver`).
 - Dashboard: unused `@types/react` / `@types/react-dom` and an unused default export.
 - API: a duplicated timeout helper and 8 exports nothing imported.
+
+## Mobile app test (17 December 2026)
+
+New end-to-end suite (`e2e/run-mobile.sh`, 17 steps) runs the app's web build in a phone-sized browser against a local API and the Firebase Auth emulator, with a fake camera showing a QR code. All 17 pass. Bugs it found and that are fixed:
+
+- **Forgot Password?** did nothing; it now sends a reset email.
+- **Continue with Google / Sign up with Google** did nothing (no Google sign-in is configured for the app); removed.
+- A failed sign-in wiped the email and password typed (the whole app was swapped for a loading screen during sign-in).
+- After sign-up, the unverified account was signed straight in to screens that cannot load anything; it is now signed out with a "verify your email" message, and an unverified sign-in resends the link and explains.
+- Firebase error codes were shown raw ("auth/wrong-password"); they are now plain messages.
+- Home loaded once and stayed stale after registering a product; it reloads whenever it is opened. It also called the API before anyone was signed in.
+- Tapping a product on Home opened a screen that did not exist; there is now a product screen with details and history.
+- The camera kept scanning while on other tabs (after "Go to Home" it re-registered the same code in the background); it now runs only while the Scanner tab is open.
+- In View History mode, closing the history reopened it at once while the camera still saw the code; it now waits for "Scan Again".
+- Alerts did nothing on the web build (React Native Web's `Alert.alert` is empty); a small helper uses browser dialogs on web and native alerts on phones.
+
+Still needs a real phone: native camera permission prompts and Expo Go. The Terms of Service / Privacy Policy text on sign-up is not linked to any page.

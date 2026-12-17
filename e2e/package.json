@@ -2,9 +2,10 @@
   "name": "circularchain-e2e",
   "private": true,
   "type": "module",
-  "description": "Browser end-to-end tests: Firebase Auth emulator + API + dashboard",
+  "description": "Browser end-to-end tests: dashboard, and the mobile app on its web build (Firebase Auth emulator + API)",
   "scripts": {
-    "test": "./run.sh"
+    "test": "./run.sh",
+    "test:mobile": "./run-mobile.sh"
   },
   "devDependencies": {
     "firebase-tools": "^14.0.0",
