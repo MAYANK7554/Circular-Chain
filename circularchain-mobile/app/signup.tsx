@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { 
+import {
+  Image,
   View, 
   Text, 
   TextInput, 
@@ -61,7 +62,7 @@ export default function SignupScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <LinearGradient
-        colors={['#764ba2', '#667eea']}
+        colors={['#13213F', '#2F6FED']}
         style={styles.gradient}
       >
         <ScrollView 
@@ -72,7 +73,7 @@ export default function SignupScreen() {
           <View style={styles.header}>
             <View style={styles.logoContainer}>
               <View style={styles.logoCircle}>
-                <Ionicons name="infinite" size={40} color="#fff" />
+                <Image source={require('../assets/logo-white.png')} style={{ width: 48, height: 48 }} />
               </View>
               <Text style={styles.logoText}>CircularChain</Text>
               <Text style={styles.tagline}>Join the Movement</Text>
@@ -86,11 +87,11 @@ export default function SignupScreen() {
 
             <View style={styles.inputContainer}>
               <View style={styles.inputWrapper}>
-                <Ionicons name="person-outline" size={20} color="#667eea" style={styles.inputIcon} />
+                <Ionicons name="person-outline" size={20} color="#2F6FED" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="Full Name"
-                  placeholderTextColor="#a0a0a0"
+                  placeholderTextColor="#8E9AB0"
                   value={fullName}
                   onChangeText={setFullName}
                   autoCapitalize="words"
@@ -98,11 +99,11 @@ export default function SignupScreen() {
               </View>
 
               <View style={styles.inputWrapper}>
-                <Ionicons name="mail-outline" size={20} color="#667eea" style={styles.inputIcon} />
+                <Ionicons name="mail-outline" size={20} color="#2F6FED" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="Email"
-                  placeholderTextColor="#a0a0a0"
+                  placeholderTextColor="#8E9AB0"
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
@@ -111,11 +112,11 @@ export default function SignupScreen() {
               </View>
 
               <View style={styles.inputWrapper}>
-                <Ionicons name="lock-closed-outline" size={20} color="#667eea" style={styles.inputIcon} />
+                <Ionicons name="lock-closed-outline" size={20} color="#2F6FED" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="Password"
-                  placeholderTextColor="#a0a0a0"
+                  placeholderTextColor="#8E9AB0"
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
@@ -127,17 +128,17 @@ export default function SignupScreen() {
                   <Ionicons 
                     name={showPassword ? "eye-outline" : "eye-off-outline"} 
                     size={20} 
-                    color="#667eea" 
+                    color="#2F6FED" 
                   />
                 </TouchableOpacity>
               </View>
 
               <View style={styles.inputWrapper}>
-                <Ionicons name="lock-closed-outline" size={20} color="#667eea" style={styles.inputIcon} />
+                <Ionicons name="lock-closed-outline" size={20} color="#2F6FED" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="Confirm Password"
-                  placeholderTextColor="#a0a0a0"
+                  placeholderTextColor="#8E9AB0"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   secureTextEntry={!showConfirmPassword}
@@ -149,7 +150,7 @@ export default function SignupScreen() {
                   <Ionicons 
                     name={showConfirmPassword ? "eye-outline" : "eye-off-outline"} 
                     size={20} 
-                    color="#667eea" 
+                    color="#2F6FED" 
                   />
                 </TouchableOpacity>
               </View>
@@ -161,7 +162,7 @@ export default function SignupScreen() {
               disabled={loading}
             >
               <LinearGradient
-                colors={['#764ba2', '#667eea']}
+                colors={['#13213F', '#2F6FED']}
                 style={styles.buttonGradient}
               >
                 <Text style={styles.signupButtonText}>
@@ -249,13 +250,13 @@ const styles = StyleSheet.create({
   welcomeText: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#13213F',
     textAlign: 'center',
     marginBottom: 5,
   },
   subtitleText: {
     fontSize: 14,
-    color: '#666',
+    color: '#6B7A96',
     textAlign: 'center',
     marginBottom: 25,
   },
@@ -265,13 +266,13 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#F4F6FA',
     borderRadius: 12,
     paddingHorizontal: 15,
     paddingVertical: 15,
     marginBottom: 15,
     borderWidth: 1,
-    borderColor: '#e9ecef',
+    borderColor: '#E3E8F0',
   },
   inputIcon: {
     marginRight: 10,
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0, // lets the field shrink on web so the eye icon stays inside
     fontSize: 16,
-    color: '#333',
+    color: '#13213F',
   },
   eyeIcon: {
     padding: 5,
@@ -307,12 +308,12 @@ const styles = StyleSheet.create({
   },
   termsText: {
     fontSize: 12,
-    color: '#666',
+    color: '#6B7A96',
     textAlign: 'center',
     lineHeight: 18,
   },
   termsLink: {
-    color: '#667eea',
+    color: '#2F6FED',
     fontWeight: '500',
   },
   loginContainer: {
@@ -321,14 +322,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loginText: {
-    color: '#666',
+    color: '#6B7A96',
     fontSize: 14,
   },
   loginLink: {
     marginLeft: 5,
   },
   loginLinkText: {
-    color: '#667eea',
+    color: '#2F6FED',
     fontSize: 14,
     fontWeight: 'bold',
   },

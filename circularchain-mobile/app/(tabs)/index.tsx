@@ -1,27 +1,30 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
-  Animated,
   ActivityIndicator,
   RefreshControl,
   Image,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../lib/api';
+import { showAlert } from '../../lib/alert';
+import { C, shadow } from '../../lib/theme';
+import { ProductTile, StatusPill } from '../../components/ui';
 
 
 interface Product {
   id: string;
   productID: string;
+  name?: string | null;
   currentStatus: string;
   owner: string;
   createdAt: string;
@@ -71,26 +74,8 @@ export default function HomeScreen() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const router = useRouter();
-  const fadeAnimation = useRef(new Animated.Value(0)).current;
-  const slideAnimation = useRef(new Animated.Value(50)).current;
-
-  useEffect(() => {
-    // Start animations
-    Animated.parallel([
-      Animated.timing(fadeAnimation, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnimation, {
-        toValue: 0,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [fadeAnimation, slideAnimation]);
 
   const fetchProducts = useCallback(async () => {
     // The tabs can mount for a moment before the redirect to sign-in.
@@ -119,390 +104,227 @@ export default function HomeScreen() {
     fetchProducts();
   };
 
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  };
-
-
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'Like New': return 'checkmark-circle';
-      case 'Needs Refurbishment': return 'build';
-      case 'Recycle': return 'trash';
-      case 'Returned - Pending Inspection': return 'time';
-      default: return 'help-circle';
-    }
-  };
+  const confirmSignOut = () =>
+    showAlert('Sign out', 'Do you want to sign out of CircularChain?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
+    ]);
 
   const recentProducts = products
     .filter(p => p.owner?.toLowerCase() === user?.email?.toLowerCase())
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 5);
 
+  const initials = (user?.displayName || user?.email || 'U')
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .map(w => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#1F2937" />
-        <LinearGradient
-          colors={['#1F2937', '#374151']}
-          style={styles.loadingContainer}
-        >
-          <ActivityIndicator size="large" color="#3B82F6" />
-          <Text style={styles.loadingText}>Loading dashboard...</Text>
-        </LinearGradient>
-      </SafeAreaView>
+      <View style={styles.loading}>
+        <StatusBar barStyle="dark-content" />
+        <Image source={require('../../assets/logo.png')} style={{ width: 56, height: 56 }} />
+        <ActivityIndicator size="large" color={C.blue} style={{ marginTop: 18 }} />
+        <Text style={styles.loadingText}>Loading your returns desk…</Text>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1F2937" />
-      
-      {/* Header */}
-      <Animated.View style={[styles.header, { opacity: fadeAnimation }]}>
-        <LinearGradient
-          colors={['#1F2937', '#374151']}
-          style={styles.headerGradient}
-        >
-          <View style={styles.headerContent}>
-            <View style={styles.headerLeft}>
-              <View style={styles.logoContainer}>
-                <Image 
-
-source={require('../../assets/logo.png')}
-                  style={styles.logo}
-                  resizeMode="contain"
-                />
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={C.navy} />
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 32 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.blue]} tintColor="#fff" />}
+      >
+        <LinearGradient colors={[C.navy, C.navy3]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+          <View style={styles.glow} />
+          <SafeAreaView edges={['top']}>
+            <View style={styles.topRow}>
+              <View style={styles.brand}>
+                <Image source={require('../../assets/logo-white.png')} style={styles.logo} />
+                <Text style={styles.brandText}>CircularChain</Text>
               </View>
-              <View>
-                <Text style={styles.appName}>CircularChain</Text>
-                <Text style={styles.tagline}>Sustainable Future</Text>
+              <View style={styles.topRight}>
+                <LinearGradient colors={[C.blue, C.green]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
+                  <Text style={styles.avatarText}>{initials}</Text>
+                </LinearGradient>
+                <TouchableOpacity onPress={confirmSignOut} accessibilityLabel="Sign out" style={styles.iconButton}>
+                  <Ionicons name="log-out-outline" size={20} color="#fff" />
+                </TouchableOpacity>
               </View>
             </View>
-            
-            <TouchableOpacity
-              style={styles.profileButton}
-              onPress={() => {
-                // Show profile menu or navigate to profile
-              }}
-            >
-              <View style={styles.avatarContainer}>
-                <LinearGradient
-                  colors={['#3B82F6', '#1D4ED8']}
-                  style={styles.avatar}
-                >
-                  <Text style={styles.avatarText}>
-                    {user?.displayName?.charAt(0) || user?.email?.charAt(0) || 'U'}
-                  </Text>
-                </LinearGradient>
+
+            <Text style={styles.kicker} numberOfLines={1}>
+              {user?.displayName || user?.email}
+            </Text>
+            <Text style={styles.title}>Returns desk</Text>
+
+            <View style={styles.heroStats}>
+              <View style={styles.heroStat}>
+                <Text style={styles.heroValue}>{stats.totalProducts}</Text>
+                <Text style={styles.heroLabel}>All products</Text>
               </View>
+              <View style={styles.heroStat}>
+                <Text style={styles.heroValue}>{stats.myProducts}</Text>
+                <Text style={styles.heroLabel}>Your products</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity activeOpacity={0.85} onPress={() => router.push('/(tabs)/scanner')} accessibilityRole="button">
+              <LinearGradient colors={['#46B455', '#36923F']} style={styles.scanButton}>
+                <Ionicons name="scan-outline" size={20} color="#fff" />
+                <Text style={styles.scanText}>Scan a product</Text>
+              </LinearGradient>
             </TouchableOpacity>
-          </View>
+          </SafeAreaView>
         </LinearGradient>
-      </Animated.View>
-      
-      {/* Content */}
-      <Animated.View style={[styles.content, { opacity: fadeAnimation, transform: [{ translateY: slideAnimation }] }]}>
-        {/* Stats Overview */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{stats.totalProducts}</Text>
-            <Text style={styles.statLabel}>Total Products</Text>
-          </View>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{stats.myProducts}</Text>
-            <Text style={styles.statLabel}>My Products</Text>
-          </View>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{stats.likeNew}</Text>
-            <Text style={styles.statLabel}>Like New</Text>
-          </View>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{stats.refurbished}</Text>
-            <Text style={styles.statLabel}>Refurbished</Text>
-          </View>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{stats.recycled}</Text>
-            <Text style={styles.statLabel}>Recycled</Text>
-          </View>
-        </View>
-        
-        {/* Recent Products */}
-        <View style={styles.recentProductsContainer}>
-          <Text style={styles.sectionTitle}>Recent Products</Text>
-          
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.recentProductsScroll}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={['#3B82F6']}
-                progressBackgroundColor="#1F2937"
-              />
-            }
-          >
-            {recentProducts.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Text style={styles.emptyStateText}>No recent products found.</Text>
+
+        <View style={styles.body}>
+          <View style={[styles.mix, shadow]}>
+            {[
+              { n: stats.likeNew, label: 'Like New', color: C.green },
+              { n: stats.refurbished, label: 'Refurbish', color: '#E58A00' },
+              { n: stats.recycled, label: 'Recycle', color: C.red },
+            ].map((m, i) => (
+              <View key={m.label} style={[styles.mixItem, i > 0 && styles.mixDivider]}>
+                <Text style={[styles.mixValue, { color: m.color }]}>{m.n}</Text>
+                <Text style={styles.mixLabel}>{m.label}</Text>
               </View>
-            ) : (
-              recentProducts.map(product => (
-                <TouchableOpacity
-                  key={product.id}
-                  style={styles.productCard}
-                  onPress={() => router.push(`/product/${product.productID}`)}
-                >
-                  <View style={styles.productStatus}>
-                    <Ionicons name={getStatusIcon(product.currentStatus)} size={16} color="#fff" />
-                    <Text style={styles.productStatusText}>{product.currentStatus}</Text>
-                  </View>
-                  <Text style={styles.productTitle}>{product.productID}</Text>
-                  <Text style={styles.productOwner}>{product.owner}</Text>
-                  <Text style={styles.productDate}>{formatDate(new Date(product.createdAt))}</Text>
-                </TouchableOpacity>
-              ))
-            )}
-          </ScrollView>
+            ))}
+          </View>
+
+          <View style={styles.sectionRow}>
+            <Text style={styles.sectionTitle}>Recent</Text>
+            <Text style={styles.sectionHint}>Your latest returns</Text>
+          </View>
+
+          {recentProducts.length === 0 ? (
+            <View style={[styles.empty, shadow]}>
+              <View style={styles.emptyIcon}>
+                <Ionicons name="cube-outline" size={26} color={C.blue} />
+              </View>
+              <Text style={styles.emptyTitle}>No recent products found.</Text>
+              <Text style={styles.emptyText}>Scan a product&apos;s QR sticker to register your first return.</Text>
+            </View>
+          ) : (
+            recentProducts.map(product => (
+              <TouchableOpacity
+                key={product.id}
+                style={[styles.row, shadow]}
+                activeOpacity={0.8}
+                onPress={() => router.push(`/product/${product.productID}`)}
+              >
+                <ProductTile product={product} />
+                <View style={styles.rowText}>
+                  <Text style={styles.rowTitle} numberOfLines={1}>
+                    {product.name || product.productID}
+                  </Text>
+                  {product.name ? (
+                    <Text style={styles.rowCode} numberOfLines={1}>
+                      {product.productID}
+                    </Text>
+                  ) : null}
+                </View>
+                <StatusPill status={product.currentStatus} />
+              </TouchableOpacity>
+            ))
+          )}
         </View>
-        
-        {/* Call to Action */}
-        <TouchableOpacity 
-          style={styles.ctaButton} 
-          onPress={() => router.push('/(tabs)/scanner')}
-        >
-          <Text style={styles.ctaButtonText}>Scan Product to Begin</Text>
-        </TouchableOpacity>
-      </Animated.View>
-    </SafeAreaView>
+      </ScrollView>
+    </View>
   );
 }
 
+const MONO = 'Courier';
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: '#3B82F6',
-    marginTop: 10,
-    fontSize: 16,
-  },
-  header: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 120,
-    zIndex: 100,
-  },
-  headerGradient: {
-    flex: 1,
-    paddingTop: 40,
-    paddingBottom: 20,
-    paddingHorizontal: 15,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  logoContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-    padding: 6,
-  },
-  logo: {
-    width: 28,
-    height: 28,
-  },
-  appName: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  tagline: {
-    color: '#9CA3AF',
-    fontSize: 14,
-  },
-  profileButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#374151',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    elevation: 2,
-  },
-  profileInfo: {
-    marginRight: 10,
-  },
-  greeting: {
-    color: '#3B82F6',
-    fontSize: 14,
-  },
-  userName: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  avatarContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  container: { flex: 1, backgroundColor: C.canvas },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.canvas },
+  loadingText: { color: C.text3, marginTop: 12, fontSize: 15 },
+  hero: {
+    paddingHorizontal: 20,
+    paddingBottom: 26,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
     overflow: 'hidden',
   },
-  avatar: {
+  glow: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    right: -90,
+    top: -60,
+    backgroundColor: C.green,
+    opacity: 0.22,
+  },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12 },
+  brand: { flexDirection: 'row', alignItems: 'center' },
+  logo: { width: 28, height: 28, marginRight: 8 },
+  brandText: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  topRight: { flexDirection: 'row', alignItems: 'center' },
+  avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#fff', fontSize: 12.5, fontWeight: '800' },
+  iconButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginLeft: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  kicker: { marginTop: 22, color: C.muted, fontSize: 14 },
+  title: { color: '#fff', fontSize: 27, fontWeight: '800', marginTop: 2 },
+  heroStats: { flexDirection: 'row', marginTop: 16, gap: 10 },
+  heroStat: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
-  avatarText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  timeContainer: {
-    marginTop: 10,
-  },
-  timeText: {
-    color: '#3B82F6',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  dateText: {
-    color: '#fff',
-    fontSize: 14,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-    marginTop: 120,
-  },
-  statsContainer: {
-    width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginBottom: 30,
-  },
-  statItem: {
-    width: '48%',
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 15,
-    marginBottom: 20,
-    elevation: 2,
-  },
-  statValue: {
-    color: '#3B82F6',
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
-  statLabel: {
-    color: '#6B7280',
-    fontSize: 14,
-  },
-  recentProductsContainer: {
-    width: '100%',
-    marginBottom: 30,
-  },
-  sectionTitle: {
-    color: '#374151',
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 15,
-  },
-  recentProductsScroll: {
-    paddingVertical: 10,
-  },
-  emptyState: {
-    width: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  emptyStateText: {
-    color: '#6B7280',
-    fontSize: 16,
-  },
-  productCard: {
-    width: 150,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 10,
-    marginRight: 15,
-    elevation: 2,
-  },
-  productStatus: {
+  heroValue: { color: '#fff', fontSize: 26, fontWeight: '800' },
+  heroLabel: { color: C.muted, fontSize: 12.5, marginTop: 2 },
+  scanButton: {
+    marginTop: 14,
+    height: 54,
+    borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#3B82F6',
-    borderRadius: 10,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+    justifyContent: 'center',
+    gap: 8,
+  },
+  scanText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  body: { paddingHorizontal: 20, paddingTop: 18 },
+  mix: { flexDirection: 'row', backgroundColor: C.card, borderRadius: 16, paddingVertical: 14 },
+  mixItem: { flex: 1, alignItems: 'center' },
+  mixDivider: { borderLeftWidth: 1, borderLeftColor: C.line },
+  mixValue: { fontSize: 22, fontWeight: '800' },
+  mixLabel: { color: C.text3, fontSize: 12.5, marginTop: 2 },
+  sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 24, marginBottom: 12 },
+  sectionTitle: { fontSize: 17, fontWeight: '800', color: C.text },
+  sectionHint: { fontSize: 13, color: C.text3 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: C.card,
+    borderRadius: 16,
+    padding: 12,
     marginBottom: 10,
   },
-  productStatusText: {
-    color: '#fff',
-    fontSize: 12,
-    marginLeft: 5,
-  },
-  productTitle: {
-    color: '#374151',
-    fontSize: 16,
-    fontWeight: '500',
-    marginBottom: 5,
-  },
-  productOwner: {
-    color: '#6B7280',
-    fontSize: 14,
-    marginBottom: 5,
-  },
-  productDate: {
-    color: '#9CA3AF',
-    fontSize: 12,
-  },
-  ctaButton: {
-    backgroundColor: '#007bff',
-    paddingVertical: 15,
-    paddingHorizontal: 30,
-    borderRadius: 8,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    width: '100%',
-    alignItems: 'center',
-  },
-  ctaButtonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
+  rowText: { flex: 1, marginHorizontal: 12 },
+  rowTitle: { fontSize: 15, fontWeight: '700', color: C.text },
+  rowCode: { fontSize: 12, color: C.text3, marginTop: 2, fontFamily: MONO },
+  empty: { backgroundColor: C.card, borderRadius: 16, padding: 22, alignItems: 'center' },
+  emptyIcon: { width: 52, height: 52, borderRadius: 14, backgroundColor: C.blue50, alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { marginTop: 12, fontSize: 15, fontWeight: '700', color: C.text },
+  emptyText: { marginTop: 4, fontSize: 13.5, color: C.text3, textAlign: 'center' },
 });

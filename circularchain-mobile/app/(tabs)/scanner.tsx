@@ -221,13 +221,13 @@ export default function ScannerScreen() {
   const isTransfer = (status: string) => status.startsWith('Transferred to') || status === 'Ownership transferred';
 
   const getStatusColor = (status: string) => {
-    if (isTransfer(status)) return '#8B5CF6';
+    if (isTransfer(status)) return '#6D5BD0';
     switch (status) {
-      case 'Like New': return '#10B981';
-      case 'Needs Refurbishment': return '#F59E0B';
-      case 'Recycle': return '#EF4444';
-      case 'Returned - Pending Inspection': return '#3B82F6';
-      default: return '#6B7280';
+      case 'Like New': return '#3FA34D';
+      case 'Needs Refurbishment': return '#E58A00';
+      case 'Recycle': return '#C2412D';
+      case 'Returned - Pending Inspection': return '#2F6FED';
+      default: return '#6B7A96';
     }
   };
 
@@ -254,12 +254,12 @@ export default function ScannerScreen() {
   if (hasPermission === null) {
     return (
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#1F2937" />
+        <StatusBar barStyle="light-content" backgroundColor="#13213F" />
         <LinearGradient
-          colors={['#1F2937', '#374151']}
+          colors={['#13213F', '#1B2D55']}
           style={styles.loadingContainer}
         >
-          <ActivityIndicator size="large" color="#3B82F6" />
+          <ActivityIndicator size="large" color="#2F6FED" />
           <Text style={styles.loadingText}>Requesting camera permission...</Text>
         </LinearGradient>
       </SafeAreaView>
@@ -270,13 +270,13 @@ export default function ScannerScreen() {
   if (hasPermission === false) {
     return (
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#1F2937" />
+        <StatusBar barStyle="light-content" backgroundColor="#13213F" />
         <LinearGradient
-          colors={['#1F2937', '#374151']}
+          colors={['#13213F', '#1B2D55']}
           style={styles.permissionContainer}
         >
           <View style={styles.permissionContent}>
-            <Ionicons name="videocam-off" size={80} color="#EF4444" />
+            <Ionicons name="videocam-off" size={80} color="#C2412D" />
             <Text style={styles.permissionTitle}>Camera Access Required</Text>
             <Text style={styles.permissionText}>
               CircularChain needs camera access to scan QR codes and register products.
@@ -290,7 +290,7 @@ export default function ScannerScreen() {
               }}
             >
               <LinearGradient
-                colors={['#3B82F6', '#1D4ED8']}
+                colors={['#2F6FED', '#1F55C7']}
                 style={styles.gradientButton}
               >
                 <Ionicons name="camera" size={20} color="white" />
@@ -305,12 +305,12 @@ export default function ScannerScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1F2937" />
+      <StatusBar barStyle="light-content" backgroundColor="#13213F" />
       
       {/* Header */}
       <Animated.View style={[styles.header, { opacity: fadeAnimation }]}>
         <LinearGradient
-          colors={['#1F2937', '#374151']}
+          colors={['#13213F', '#1B2D55']}
           style={styles.headerGradient}
         >
           <View style={styles.headerContent}>
@@ -336,7 +336,7 @@ export default function ScannerScreen() {
               <Ionicons 
                 name="add-circle" 
                 size={20} 
-                color={scanMode === 'register' ? 'white' : '#6B7280'} 
+                color={scanMode === 'register' ? 'white' : '#6B7A96'} 
               />
               <Text style={[styles.modeText, scanMode === 'register' && styles.activeModeText]}>
                 Register Product
@@ -350,7 +350,7 @@ export default function ScannerScreen() {
               <Ionicons 
                 name="eye" 
                 size={20} 
-                color={scanMode === 'view' ? 'white' : '#6B7280'} 
+                color={scanMode === 'view' ? 'white' : '#6B7A96'} 
               />
               <Text style={[styles.modeText, scanMode === 'view' && styles.activeModeText]}>
                 View History
@@ -396,7 +396,7 @@ export default function ScannerScreen() {
               <Ionicons 
                 name={scanMode === 'register' ? 'add-circle' : 'eye'} 
                 size={24} 
-                color="#3B82F6" 
+                color="#2F6FED" 
               />
               <Text style={styles.instructionText}>
                 {scanMode === 'register' 
@@ -406,7 +406,7 @@ export default function ScannerScreen() {
               </Text>
               {scanned && (
                 <View style={styles.scanningIndicator}>
-                  <ActivityIndicator size="small" color="#3B82F6" />
+                  <ActivityIndicator size="small" color="#2F6FED" />
                   <Text style={styles.scanningText}>Processing...</Text>
                 </View>
               )}
@@ -429,7 +429,7 @@ export default function ScannerScreen() {
             }}
           >
             <LinearGradient
-              colors={['#3B82F6', '#1D4ED8']}
+              colors={['#2F6FED', '#1F55C7']}
               style={styles.gradientButton}
             >
               <Ionicons name="camera" size={20} color="white" />
@@ -452,7 +452,7 @@ export default function ScannerScreen() {
               {/* Modal Header */}
               <View style={styles.modalHeader}>
                 <LinearGradient
-                  colors={['#3B82F6', '#1D4ED8']}
+                  colors={['#2F6FED', '#1F55C7']}
                   style={styles.modalHeaderGradient}
                 >
                   <View style={styles.modalHeaderContent}>
@@ -473,13 +473,13 @@ export default function ScannerScreen() {
                   {/* Product Info Card */}
                   <View style={styles.productInfoCard}>
                     <View style={styles.productInfoHeader}>
-                      <Ionicons name="cube" size={24} color="#3B82F6" />
+                      <Ionicons name="cube" size={24} color="#2F6FED" />
                       <Text style={styles.productId}>{productHistory.productID}</Text>
                     </View>
                     
                     <View style={styles.productInfoContent}>
                       <View style={styles.infoRow}>
-                        <Ionicons name="person" size={16} color="#6B7280" />
+                        <Ionicons name="person" size={16} color="#6B7A96" />
                         <Text style={styles.infoLabel}>Owner:</Text>
                         <Text style={styles.infoValue}>{productHistory.owner || 'Unknown'}</Text>
                       </View>
@@ -497,7 +497,7 @@ export default function ScannerScreen() {
                       </View>
                       
                       <View style={styles.infoRow}>
-                        <Ionicons name="calendar" size={16} color="#6B7280" />
+                        <Ionicons name="calendar" size={16} color="#6B7A96" />
                         <Text style={styles.infoLabel}>Created:</Text>
                         <Text style={styles.infoValue}>{formatDate(productHistory.createdAt)}</Text>
                       </View>
@@ -507,7 +507,7 @@ export default function ScannerScreen() {
                   {/* History Section */}
                   <View style={styles.historySection}>
                     <View style={styles.historySectionHeader}>
-                      <Ionicons name="time" size={20} color="#3B82F6" />
+                      <Ionicons name="time" size={20} color="#2F6FED" />
                       <Text style={styles.historyTitle}>Activity History</Text>
                     </View>
                     
@@ -531,7 +531,7 @@ export default function ScannerScreen() {
                       </View>
                     ) : (
                       <View style={styles.noHistoryContainer}>
-                        <Ionicons name="information-circle" size={48} color="#D1D5DB" />
+                        <Ionicons name="information-circle" size={48} color="#CDD5E1" />
                         <Text style={styles.noHistory}>No activity history available</Text>
                       </View>
                     )}
@@ -546,7 +546,7 @@ export default function ScannerScreen() {
                   onPress={() => setShowHistory(false)}
                 >
                   <LinearGradient
-                    colors={['#6B7280', '#4B5563']}
+                    colors={['#6B7A96', '#4A5875']}
                     style={styles.gradientButton}
                   >
                     <Text style={styles.closeButtonText}>Close</Text>
@@ -563,7 +563,7 @@ export default function ScannerScreen() {
         <View style={styles.loadingOverlay}>
           <BlurView intensity={80} style={styles.loadingBlur}>
             <View style={styles.loadingContent}>
-              <ActivityIndicator size="large" color="#3B82F6" />
+              <ActivityIndicator size="large" color="#2F6FED" />
               <Text style={styles.loadingOverlayText}>
                 {scanMode === 'register' ? 'Registering product...' : 'Fetching history...'}
               </Text>
@@ -578,7 +578,7 @@ export default function ScannerScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1F2937',
+    backgroundColor: '#13213F',
   },
   loadingContainer: {
     flex: 1,
@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
   },
   permissionText: {
     fontSize: 16,
-    color: '#D1D5DB',
+    color: '#CDD5E1',
     textAlign: 'center',
     lineHeight: 24,
     marginBottom: 32,
@@ -659,7 +659,7 @@ const styles = StyleSheet.create({
   },
   userEmail: {
     fontSize: 12,
-    color: '#D1D5DB',
+    color: '#CDD5E1',
   },
   modeContainer: {
     marginHorizontal: 20,
@@ -688,15 +688,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   activeMode: {
-    backgroundColor: '#3B82F6',
-    shadowColor: '#3B82F6',
+    backgroundColor: '#2F6FED',
+    shadowColor: '#2F6FED',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 4,
   },
   modeText: {
-    color: '#6B7280',
+    color: '#6B7A96',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -726,7 +726,7 @@ const styles = StyleSheet.create({
     height: 30,
     borderTopWidth: 4,
     borderLeftWidth: 4,
-    borderColor: '#3B82F6',
+    borderColor: '#2F6FED',
     borderRadius: 4,
   },
   scanCornerTR: {
@@ -780,7 +780,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   scanningText: {
-    color: '#3B82F6',
+    color: '#2F6FED',
     fontSize: 12,
     fontWeight: '500',
   },
@@ -847,12 +847,12 @@ const styles = StyleSheet.create({
     paddingTop: 20,
   },
   productInfoCard: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F4F6FA',
     borderRadius: 16,
     padding: 20,
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E3E8F0',
   },
   productInfoHeader: {
     flexDirection: 'row',
@@ -863,7 +863,7 @@ const styles = StyleSheet.create({
   productId: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1F2937',
+    color: '#13213F',
   },
   productInfoContent: {
     gap: 12,
@@ -875,13 +875,13 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontSize: 14,
-    color: '#6B7280',
+    color: '#6B7A96',
     fontWeight: '500',
     minWidth: 60,
   },
   infoValue: {
     fontSize: 14,
-    color: '#1F2937',
+    color: '#13213F',
     fontWeight: '500',
   },
   statusBadge: {
@@ -906,7 +906,7 @@ const styles = StyleSheet.create({
   historyTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1F2937',
+    color: '#13213F',
   },
   historyList: {
     paddingLeft: 8,
@@ -929,7 +929,7 @@ const styles = StyleSheet.create({
   historyLine: {
     width: 2,
     flex: 1,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: '#E3E8F0',
     marginTop: 4,
   },
   historyItemContent: {
@@ -945,15 +945,15 @@ const styles = StyleSheet.create({
   historyStatus: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1F2937',
+    color: '#13213F',
   },
   historyTime: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#6B7A96',
   },
   historyActor: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#6B7A96',
   },
   noHistoryContainer: {
     alignItems: 'center',
@@ -961,14 +961,14 @@ const styles = StyleSheet.create({
   },
   noHistory: {
     fontSize: 14,
-    color: '#6B7280',
+    color: '#6B7A96',
     textAlign: 'center',
     marginTop: 12,
   },
   modalFooter: {
     padding: 24,
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: '#E3E8F0',
   },
   closeButton: {
     borderRadius: 12,
@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
   },
   loadingOverlayText: {
     fontSize: 16,
-    color: '#1F2937',
+    color: '#13213F',
     fontWeight: '500',
   },
 });

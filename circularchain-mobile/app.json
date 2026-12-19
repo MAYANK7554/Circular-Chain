@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "circularchain-mobile",
+    "name": "CircularChain",
     "slug": "circularchain-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,7 +18,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#13213F"
       },
       "package": "com.mayank7554.circularchainmobile",
       "permissions": [

@@ -21,12 +21,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#F4F6FA',
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#13213F',
     textAlign: 'center',
   },
   link: {
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 16,
-    color: '#667eea',
+    color: '#2F6FED',
     fontWeight: '600',
   },
 });

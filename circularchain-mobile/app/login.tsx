@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { 
+import {
+  Image,
   View, 
   Text, 
   TextInput, 
@@ -60,7 +61,7 @@ export default function LoginScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <LinearGradient
-        colors={['#667eea', '#764ba2']}
+        colors={['#13213F', '#21397A']}
         style={styles.gradient}
       >
         <ScrollView 
@@ -71,10 +72,10 @@ export default function LoginScreen() {
           <View style={styles.header}>
             <View style={styles.logoContainer}>
               <View style={styles.logoCircle}>
-                <Ionicons name="infinite" size={40} color="#fff" />
+                <Image source={require('../assets/logo-white.png')} style={{ width: 48, height: 48 }} />
               </View>
               <Text style={styles.logoText}>CircularChain</Text>
-              <Text style={styles.tagline}>Sustainable Future</Text>
+              <Text style={styles.tagline}>Product passports for returns</Text>
             </View>
           </View>
 
@@ -85,11 +86,11 @@ export default function LoginScreen() {
 
             <View style={styles.inputContainer}>
               <View style={styles.inputWrapper}>
-                <Ionicons name="mail-outline" size={20} color="#667eea" style={styles.inputIcon} />
+                <Ionicons name="mail-outline" size={20} color="#2F6FED" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="Email"
-                  placeholderTextColor="#a0a0a0"
+                  placeholderTextColor="#8E9AB0"
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
@@ -98,11 +99,11 @@ export default function LoginScreen() {
               </View>
 
               <View style={styles.inputWrapper}>
-                <Ionicons name="lock-closed-outline" size={20} color="#667eea" style={styles.inputIcon} />
+                <Ionicons name="lock-closed-outline" size={20} color="#2F6FED" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="Password"
-                  placeholderTextColor="#a0a0a0"
+                  placeholderTextColor="#8E9AB0"
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
@@ -114,7 +115,7 @@ export default function LoginScreen() {
                   <Ionicons 
                     name={showPassword ? "eye-outline" : "eye-off-outline"} 
                     size={20} 
-                    color="#667eea" 
+                    color="#2F6FED" 
                   />
                 </TouchableOpacity>
               </View>
@@ -130,7 +131,7 @@ export default function LoginScreen() {
               disabled={loading}
             >
               <LinearGradient
-                colors={['#667eea', '#764ba2']}
+                colors={['#13213F', '#21397A']}
                 style={styles.buttonGradient}
               >
                 <Text style={styles.loginButtonText}>
@@ -207,13 +208,13 @@ const styles = StyleSheet.create({
   welcomeText: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#13213F',
     textAlign: 'center',
     marginBottom: 5,
   },
   subtitleText: {
     fontSize: 14,
-    color: '#666',
+    color: '#6B7A96',
     textAlign: 'center',
     marginBottom: 30,
   },
@@ -223,13 +224,13 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#F4F6FA',
     borderRadius: 12,
     paddingHorizontal: 15,
     paddingVertical: 15,
     marginBottom: 15,
     borderWidth: 1,
-    borderColor: '#e9ecef',
+    borderColor: '#E3E8F0',
   },
   inputIcon: {
     marginRight: 10,
@@ -238,7 +239,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0, // lets the field shrink on web so the eye icon stays inside
     fontSize: 16,
-    color: '#333',
+    color: '#13213F',
   },
   eyeIcon: {
     padding: 5,
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
     marginBottom: 25,
   },
   forgotPasswordText: {
-    color: '#667eea',
+    color: '#2F6FED',
     fontSize: 14,
     fontWeight: '500',
   },
@@ -275,14 +276,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   signupText: {
-    color: '#666',
+    color: '#6B7A96',
     fontSize: 14,
   },
   signupLink: {
     marginLeft: 5,
   },
   signupLinkText: {
-    color: '#667eea',
+    color: '#2F6FED',
     fontSize: 14,
     fontWeight: 'bold',
   },
