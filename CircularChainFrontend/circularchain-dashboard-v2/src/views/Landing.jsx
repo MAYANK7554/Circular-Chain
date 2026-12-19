@@ -280,7 +280,7 @@ export default function Landing({ onSignIn, isSigningIn }) {
               Scan the QR sticker to register a return or check its history before you accept it.
             </Text>
             <Box mt={7} h="300px" overflow="hidden" display="flex" justifyContent="center">
-              <Image src="/landing/phone-home.webp" alt="" w="240px" h="fit-content" borderTopRadius="32px" boxShadow="0 0 0 7px #0C1530" mt="7px" />
+              <Image src="/landing/phone-home.webp" alt="" w="240px" h="auto" alignSelf="flex-start" flexShrink={0} borderTopRadius="32px" boxShadow="0 0 0 7px #0C1530" mt="7px" />
             </Box>
           </Box>
           <Box borderRadius="22px" bg="linear-gradient(160deg,#13213F,#1F3566)" color="white" pt={8} px={8} overflow="hidden" position="relative">
@@ -337,15 +337,14 @@ export default function Landing({ onSignIn, isSigningIn }) {
               ))}
             </VStack>
           </Box>
-          <Flex
+          <SimpleGrid
+            columns={{ base: 2, md: 4 }}
+            spacing={{ base: 3, md: 2 }}
             borderRadius="24px"
             bg="#F4F6FA"
             border="1px solid #E3E8F0"
-            p={{ base: 5, md: 9 }}
-            align="center"
-            justify="space-between"
-            gap={2}
-            direction={{ base: 'column', md: 'row' }}
+            p={{ base: 4, md: 9 }}
+            alignItems="center"
           >
             {FLOW.map((f, i) => (
               <Flex key={f.title} gap={2} flex={1} w="100%" align="center">
@@ -374,7 +373,7 @@ export default function Landing({ onSignIn, isSigningIn }) {
                 )}
               </Flex>
             ))}
-          </Flex>
+          </SimpleGrid>
         </Grid>
       </Container>
 
