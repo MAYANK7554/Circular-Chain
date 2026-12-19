@@ -1,42 +1,15 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { ChakraProvider, ColorModeScript } from '@chakra-ui/react'
+import '@fontsource/figtree/400.css'
+import '@fontsource/figtree/500.css'
+import '@fontsource/figtree/600.css'
+import '@fontsource/figtree/700.css'
+import '@fontsource/figtree/800.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/500.css'
 import App from './App.jsx'
-import { ChakraProvider, ColorModeScript, extendTheme } from '@chakra-ui/react'
-
-const theme = extendTheme({
-  config: {
-    initialColorMode: 'light',
-    useSystemColorMode: false,
-  },
-  styles: {
-    // Mode-aware so text stays readable in dark mode.
-    global: ({ colorMode }) => ({
-      body: {
-        bg: colorMode === 'dark' ? 'gray.900' : 'gray.50',
-        color: colorMode === 'dark' ? 'whiteAlpha.900' : 'gray.800',
-      },
-    }),
-  },
-  components: {
-    Button: {
-      defaultProps: {
-        colorScheme: 'blue',
-      },
-    },
-    Card: {
-      baseStyle: {
-        container: {
-          boxShadow: 'lg',
-          _hover: {
-            boxShadow: 'xl',
-            transform: 'translateY(-2px)',
-          },
-          transition: 'all 0.2s',
-        },
-      },
-    },
-  },
-})
+import theme from './theme'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

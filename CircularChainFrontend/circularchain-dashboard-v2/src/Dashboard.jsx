@@ -7,7 +7,6 @@ import {
   Box,
   Button,
   Card,
-  CardBody,
   Container,
   Flex,
   Grid,
@@ -29,20 +28,23 @@ import {
   MenuOptionGroup,
   SimpleGrid,
   Spinner,
-  Stat,
-  StatArrow,
-  StatHelpText,
-  StatLabel,
-  StatNumber,
   Text,
   Tooltip,
   VStack,
+  useBreakpointValue,
   useDisclosure,
   useToast,
 } from '@chakra-ui/react';
 import {
   FiChevronDown,
+  FiCheckCircle,
   FiDownload,
+  FiGrid,
+  FiInbox,
+  FiList,
+  FiShield,
+  FiTrendingDown,
+  FiTrendingUp,
   FiFilter,
   FiLogOut,
   FiMenu,
@@ -58,13 +60,14 @@ import { signOut } from 'firebase/auth';
 import { auth } from './firebaseconfig';
 import { api, apiConfigured, getErrorMessage } from './lib/api';
 import { FILTER_OPTIONS, SORT_OPTIONS } from './lib/constants';
-import { passportUrl, sameEmail } from './lib/format';
-import { computeStats, filterAndSort, inquiryStats, scopeProducts } from './lib/products';
+import { formatMoney, passportUrl, sameEmail } from './lib/format';
+import { chainStats, computeStats, filterAndSort, inquiryStats, scopeProducts } from './lib/products';
 import { INQUIRY_COLUMNS, PRODUCT_COLUMNS, datedName, downloadFile, toCSV } from './lib/exporters';
 import { loadPrefs, savePrefs } from './lib/prefs';
 import { useApiConfig, useDashboardData } from './hooks/useDashboardData';
 import { useThemeColors } from './hooks/useThemeColors';
 import ProductCard from './components/ProductCard';
+import ProductTable from './components/ProductTable';
 import Sidebar from './components/Sidebar';
 import NotificationsPopover from './components/NotificationsPopover';
 import TransferModal from './components/modals/TransferModal';
@@ -113,6 +116,13 @@ export default function Dashboard({ user }) {
   const [expandedHistory, setExpandedHistory] = useState({});
   const [busy, setBusy] = useState({});
   const [partnersRefresh, setPartnersRefresh] = useState(0);
+  const listLayout = prefs.listLayout === 'cards' ? 'cards' : 'table';
+  const setListLayout = (layout) => {
+    const next = { ...prefs, listLayout: layout };
+    setPrefs(next);
+    savePrefs(user.uid, next);
+  };
+  const isWide = useBreakpointValue({ base: false, lg: true }, { ssr: false });
 
   const notify = useCallback(
     (status, title, description) =>
@@ -188,6 +198,20 @@ export default function Dashboard({ user }) {
     [inquiries, user.email]
   );
   const pendingReceived = myInquiryStats.pendingReceived;
+  const listChain = useMemo(() => chainStats(listScope), [listScope]);
+  const offersByProduct = useMemo(() => {
+    const map = new Map();
+    for (const i of inquiries) {
+      if (i.status !== 'pending' || !sameEmail(i.productOwner, user.email)) continue;
+      if (!map.has(i.productId)) map.set(i.productId, []);
+      map.get(i.productId).push(i);
+    }
+    return map;
+  }, [inquiries, user.email]);
+  const bestOffer = useMemo(() => {
+    const prices = [...offersByProduct.values()].flat().map((i) => i.offerPrice).filter((v) => v !== null && v !== undefined);
+    return prices.length ? Math.max(...prices) : null;
+  }, [offersByProduct]);
   const detailsProduct = detailsId ? products.find((p) => p.id === detailsId) || null : null;
   const filtersActive = filterStatus !== 'all' || searchQuery.trim() !== '';
 
@@ -410,7 +434,8 @@ export default function Dashboard({ user }) {
     }
   };
 
-  const handleSavePrefs = (next) => {
+  const handleSavePrefs = (changes) => {
+    const next = { ...prefs, ...changes };
     setPrefs(next);
     savePrefs(user.uid, next);
     setSortBy(next.defaultSort);
@@ -436,7 +461,7 @@ export default function Dashboard({ user }) {
     if (stats.weeklyGrowth !== null) {
       return (
         <>
-          <StatArrow type={stats.weeklyGrowth >= 0 ? 'increase' : 'decrease'} />
+          <Box as={stats.weeklyGrowth >= 0 ? FiTrendingUp : FiTrendingDown} display="inline" mr={1} color={stats.weeklyGrowth >= 0 ? 'green.500' : 'red.500'} />
           {Math.abs(stats.weeklyGrowth)}% this week
         </>
       );
@@ -444,7 +469,7 @@ export default function Dashboard({ user }) {
     if (stats.thisWeek > 0) {
       return (
         <>
-          <StatArrow type="increase" />
+          <Box as={FiTrendingUp} display="inline" mr={1} color="green.500" />
           {stats.thisWeek} new this week
         </>
       );
@@ -453,6 +478,7 @@ export default function Dashboard({ user }) {
   };
 
   const percent = (n) => (stats.totalProducts > 0 ? `${Math.round((n / stats.totalProducts) * 100)}% of total` : '0% of total');
+  const showTable = isWide && listLayout === 'table';
 
   const renderProducts = () => {
     if (status.loading && products.length === 0) {
@@ -468,9 +494,27 @@ export default function Dashboard({ user }) {
         </VStack>
       );
     }
+    if (productsToShow.length > 0 && showTable) {
+      return (
+        <ProductTable
+          products={productsToShow}
+          userEmail={user.email}
+          colors={colors}
+          busy={busy}
+          selectedId={detailsModal.isOpen ? detailsId : null}
+          pendingInquiryProductIds={pendingInquiryProductIds}
+          offersByProduct={offersByProduct}
+          onUpdateStatus={handleUpdateStatus}
+          onTransfer={openTransfer}
+          onDelete={openDelete}
+          onInquire={openInquiry}
+          onViewDetails={openDetails}
+        />
+      );
+    }
     if (productsToShow.length > 0) {
       return (
-        <Grid templateColumns="repeat(auto-fill, minmax(min(100%, 380px), 1fr))" gap={6}>
+        <Grid templateColumns="repeat(auto-fill, minmax(min(100%, 360px), 1fr))" gap={5}>
           {productsToShow.map((product) => (
             <GridItem key={product.id}>
               <ProductCard
@@ -493,11 +537,11 @@ export default function Dashboard({ user }) {
       );
     }
     return (
-      <Box textAlign="center" py={20}>
-        <Box display="inline-block" color="gray.400">
-          <FiPackage size={48} />
+      <Box textAlign="center" py={16} bg={colors.cardBg} borderRadius="xl" borderWidth="1px" borderColor={colors.borderColor}>
+        <Box display="inline-grid" placeItems="center" w="56px" h="56px" borderRadius="14px" bg="blue.50" color="blue.500">
+          <FiPackage size={26} />
         </Box>
-        <Text color="gray.500" mt={4} fontSize="lg">
+        <Text mt={4} fontSize="lg" fontWeight={700}>
           {filtersActive
             ? 'No products found. Try adjusting your filters or adding a new product.'
             : currentView === 'dashboard'
@@ -512,14 +556,14 @@ export default function Dashboard({ user }) {
               : `${products.length} products are registered by other businesses.`}
           </Text>
         )}
-        <HStack justify="center" mt={4}>
+        <HStack justify="center" mt={5}>
           {filtersActive && (
             <Button variant="outline" onClick={clearFilters}>
               Clear filters
             </Button>
           )}
           {!filtersActive && currentView === 'dashboard' && products.length > 0 && (
-            <Button leftIcon={<FiPackage />} variant="outline" colorScheme="blue" onClick={() => handleViewChange('products')}>
+            <Button leftIcon={<FiPackage />} variant="outline" onClick={() => handleViewChange('products')}>
               View all products
             </Button>
           )}
@@ -531,18 +575,43 @@ export default function Dashboard({ user }) {
     );
   };
 
+  const statCard = (label, value, help, icon, tone = 'blue') => (
+    <Card bg={colors.cardBg} borderWidth="1px" borderColor={colors.borderColor} p={4.5} px={5} py={4}>
+      <Flex justify="space-between" align="start">
+        <Text fontSize="13px" fontWeight={500} color="gray.500">
+          {label}
+        </Text>
+        <Box w="34px" h="34px" borderRadius="10px" display="grid" placeItems="center" bg={`${tone}.50`} color={`${tone}.${tone === 'green' ? 700 : 500}`}>
+          {icon}
+        </Box>
+      </Flex>
+      <Text fontSize="32px" fontWeight={800} letterSpacing="-0.02em" lineHeight={1.1}>
+        {value}
+      </Text>
+      <Text fontSize="13px" color="gray.500" mt={1}>
+        {help}
+      </Text>
+    </Card>
+  );
+
+  const mix = [
+    { n: stats.likeNew, label: 'Like New', color: '#3FA34D' },
+    { n: stats.refurbished, label: 'Refurbish', color: '#E58A00' },
+    { n: stats.recycled, label: 'Recycle', color: '#C2412D' },
+    { n: stats.pending, label: 'Pending', color: '#8E9AB0' },
+  ];
+
   return (
     <Box minH="100vh" bg={colors.bgColor}>
       <Sidebar
         isOpen={sidebar.isOpen}
         onClose={sidebar.onClose}
         user={user}
-        colors={colors}
         currentView={currentView}
         onNavigate={handleViewChange}
         productCount={products.length}
         pendingInquiries={pendingReceived}
-        stats={myStats}
+        chainConfig={chainConfig}
         onOpenInquiries={openInquiryManager}
         onOpenPreferences={() => {
           sidebar.onClose();
@@ -555,175 +624,197 @@ export default function Dashboard({ user }) {
         onSignOut={handleSignOut}
       />
 
-      <Container maxW="7xl" py={{ base: 4, md: 8 }} px={{ base: 3, md: 4 }}>
-        <VStack spacing={{ base: 6, md: 8 }} align="stretch">
-          {/* Header */}
-          <Flex justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={4}>
-            <HStack spacing={4} minW={0}>
-              <IconButton
-                icon={<FiMenu />}
-                onClick={sidebar.onOpen}
-                variant="ghost"
-                size="lg"
-                aria-label="Open menu"
-                bg={colors.cardBg}
-                border="1px"
-                borderColor={colors.borderColor}
-              />
-              <VStack align="start" spacing={0} minW={0}>
-                <Heading as="h1" size={{ base: 'lg', md: 'xl' }} color={colors.headingColor}>
-                  {title}
-                </Heading>
-                <Text color="gray.500" fontSize="sm" noOfLines={1}>
-                  {subtitle || `Welcome back, ${user.displayName || user.email}!`}
-                </Text>
-              </VStack>
-            </HStack>
+      <Box pl={{ base: 0, lg: '252px' }}>
+        <Container maxW="7xl" py={{ base: 4, md: 7 }} px={{ base: 3, md: 8 }}>
+          <VStack spacing={{ base: 5, md: 6 }} align="stretch">
+            {/* Header */}
+            <Flex justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={4}>
+              <HStack spacing={4} minW={0}>
+                <IconButton
+                  icon={<FiMenu />}
+                  onClick={sidebar.onOpen}
+                  variant="outline"
+                  size="lg"
+                  aria-label="Open menu"
+                  bg={colors.cardBg}
+                  display={{ base: 'inline-flex', lg: 'none' }}
+                />
+                <VStack align="start" spacing={0} minW={0}>
+                  <Heading as="h1" fontSize={{ base: '24px', md: '30px' }} fontWeight={800} letterSpacing="-0.02em" color={colors.headingColor}>
+                    {title}
+                  </Heading>
+                  <Text color="gray.500" fontSize="sm" noOfLines={1}>
+                    {subtitle || `Welcome back, ${user.displayName || user.email}!`}
+                  </Text>
+                </VStack>
+              </HStack>
 
-            <HStack spacing={3}>
-              <NotificationsPopover
-                notifications={notifications}
-                colors={colors}
-                onOpenNotification={handleOpenNotification}
-                onMarkAllRead={handleMarkAllRead}
-              />
-              <Menu>
-                <MenuButton as={Button} variant="ghost" p={0} aria-label="Account menu" h="auto" minW="auto">
-                  <Avatar
-                    size="md"
-                    name={user.displayName || user.email}
-                    src={user.photoURL}
-                    border="2px solid"
-                    borderColor="blue.500"
-                  />
-                </MenuButton>
-                <Portal>
-                  <MenuList zIndex="popover">
-                  <MenuItem icon={<FiUser />} onClick={profileModal.onOpen}>
-                    Profile
-                  </MenuItem>
-                  <MenuItem icon={<FiSettings />} onClick={prefsModal.onOpen}>
-                    Settings
-                  </MenuItem>
-                  <MenuItem icon={<FiLogOut />} onClick={handleSignOut}>
-                    Sign Out
-                  </MenuItem>
-                  </MenuList>
-                </Portal>
-              </Menu>
-            </HStack>
-          </Flex>
+              <HStack spacing={3}>
+                {showList && (
+                  <Button leftIcon={<FiPlus />} colorScheme="blue" onClick={addModal.onOpen} display={{ base: 'none', md: 'inline-flex' }}>
+                    Add Product
+                  </Button>
+                )}
+                <NotificationsPopover
+                  notifications={notifications}
+                  colors={colors}
+                  onOpenNotification={handleOpenNotification}
+                  onMarkAllRead={handleMarkAllRead}
+                />
+                <Menu>
+                  <MenuButton as={Button} variant="ghost" p={0} aria-label="Account menu" h="auto" minW="auto" borderRadius="full">
+                    <Avatar size="md" name={user.displayName || user.email} src={user.photoURL} bg="linear-gradient(135deg,#2F6FED,#3FA34D)" color="white" />
+                  </MenuButton>
+                  <Portal>
+                    <MenuList zIndex="popover">
+                      <MenuItem icon={<FiUser />} onClick={profileModal.onOpen}>
+                        Profile
+                      </MenuItem>
+                      <MenuItem icon={<FiSettings />} onClick={prefsModal.onOpen}>
+                        Settings
+                      </MenuItem>
+                      <MenuItem icon={<FiLogOut />} onClick={handleSignOut}>
+                        Sign Out
+                      </MenuItem>
+                    </MenuList>
+                  </Portal>
+                </Menu>
+              </HStack>
+            </Flex>
 
-          {!apiConfigured && (
-            <Alert status="error" borderRadius="md">
-              <AlertIcon />
-              <AlertDescription>
-                This deployment has no API URL configured. Set VITE_API_URL to the backend URL and redeploy.
-              </AlertDescription>
-            </Alert>
-          )}
+            {!apiConfigured && (
+              <Alert status="error" borderRadius="md">
+                <AlertIcon />
+                <AlertDescription>
+                  This deployment has no API URL configured. Set VITE_API_URL to the backend URL and redeploy.
+                </AlertDescription>
+              </Alert>
+            )}
 
-          {apiConfigured && status.error && (
-            <Alert status="error" borderRadius="md" flexWrap="wrap" gap={2}>
-              <AlertIcon />
-              <AlertDescription flex={1}>{status.error}</AlertDescription>
-              <Button size="sm" leftIcon={<FiRefreshCw />} onClick={refresh}>
-                Retry
-              </Button>
-            </Alert>
-          )}
+            {apiConfigured && status.error && (
+              <Alert status="error" borderRadius="md" flexWrap="wrap" gap={2}>
+                <AlertIcon />
+                <AlertDescription flex={1}>{status.error}</AlertDescription>
+                <Button size="sm" leftIcon={<FiRefreshCw />} onClick={refresh}>
+                  Retry
+                </Button>
+              </Alert>
+            )}
 
-          {showList && (
-            <>
-              {/* Statistics Cards */}
-              <SimpleGrid columns={{ base: 1, md: 2, lg: 4 }} spacing={6}>
-                <Card bg={colors.cardBg} shadow="lg" borderWidth="1px">
-                  <CardBody>
-                    <Stat>
-                      <StatLabel color="gray.500">Total Products</StatLabel>
-                      <StatNumber fontSize="2xl" color="blue.500">
-                        {stats.totalProducts}
-                      </StatNumber>
-                      <StatHelpText>{growthHelp()}</StatHelpText>
-                    </Stat>
-                  </CardBody>
-                </Card>
-                <Card bg={colors.cardBg} shadow="lg" borderWidth="1px">
-                  <CardBody>
-                    <Stat>
-                      <StatLabel color="gray.500">Like New</StatLabel>
-                      <StatNumber fontSize="2xl" color="green.500">
-                        {stats.likeNew}
-                      </StatNumber>
-                      <StatHelpText>{percent(stats.likeNew)}</StatHelpText>
-                    </Stat>
-                  </CardBody>
-                </Card>
-                <Card bg={colors.cardBg} shadow="lg" borderWidth="1px">
-                  <CardBody>
-                    <Stat>
-                      <StatLabel color="gray.500">Refurbishment</StatLabel>
-                      <StatNumber fontSize="2xl" color="yellow.500">
-                        {stats.refurbished}
-                      </StatNumber>
-                      <StatHelpText>{percent(stats.refurbished)}</StatHelpText>
-                    </Stat>
-                  </CardBody>
-                </Card>
-                <Card bg={colors.cardBg} shadow="lg" borderWidth="1px">
-                  <CardBody>
-                    <Stat>
-                      <StatLabel color="gray.500">Recycled</StatLabel>
-                      <StatNumber fontSize="2xl" color="red.500">
-                        {stats.recycled}
-                      </StatNumber>
-                      <StatHelpText>{percent(stats.recycled)}</StatHelpText>
-                    </Stat>
-                  </CardBody>
-                </Card>
-              </SimpleGrid>
+            {showList && (
+              <>
+                {/* Statistics */}
+                <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4}>
+                  {statCard(currentView === 'products' ? 'All products' : 'Your products', stats.totalProducts, growthHelp(), <FiPackage size={18} />)}
+                  {statCard('Like New', stats.likeNew, percent(stats.likeNew), <FiCheckCircle size={18} />, 'green')}
+                  {statCard(
+                    'Open offers',
+                    pendingReceived,
+                    pendingReceived === 0 ? 'No offers waiting' : bestOffer !== null ? `Best offer ${formatMoney(bestOffer)}` : 'Waiting for your reply',
+                    <FiInbox size={18} />,
+                    'violet'
+                  )}
+                  <Card bg="linear-gradient(150deg,#13213F,#1F3566)" color="white" borderWidth={0} px={5} py={4} position="relative" overflow="hidden">
+                    <Box position="absolute" w="160px" h="160px" right="-50px" top="-50px" bg="green.500" opacity={0.6} filter="blur(50px)" borderRadius="full" />
+                    <Flex justify="space-between" align="start" position="relative">
+                      <Text fontSize="13px" fontWeight={500} color="#B9C4DB">
+                        On-chain
+                      </Text>
+                      <Box w="34px" h="34px" borderRadius="10px" display="grid" placeItems="center" bg="whiteAlpha.200" color="#7FE08A">
+                        <FiShield size={18} />
+                      </Box>
+                    </Flex>
+                    <Text fontSize="32px" fontWeight={800} letterSpacing="-0.02em" lineHeight={1.1} position="relative">
+                      {listChain.confirmed} of {stats.totalProducts}
+                    </Text>
+                    <Text fontSize="13px" color={listChain.failed ? '#FFB4A6' : '#7FE08A'} mt={1} position="relative">
+                      {stats.totalProducts === 0
+                        ? 'Nothing registered yet'
+                        : listChain.failed
+                          ? `${listChain.failed} failed to anchor`
+                          : listChain.pending
+                            ? `${listChain.pending} waiting for confirmation`
+                            : listChain.offChain
+                              ? `${listChain.offChain} stored off-chain`
+                              : 'All passports confirmed'}
+                    </Text>
+                  </Card>
+                </SimpleGrid>
 
-              {/* Filters and Controls */}
-              <Card bg={colors.cardBg} shadow="lg" borderWidth="1px" p={{ base: 4, md: 6 }}>
+                {stats.totalProducts > 0 && (
+                  <Flex
+                    bg={colors.cardBg}
+                    borderWidth="1px"
+                    borderColor={colors.borderColor}
+                    borderRadius="xl"
+                    boxShadow="card"
+                    px={5}
+                    py={3.5}
+                    align={{ md: 'center' }}
+                    gap={{ base: 3, md: 5 }}
+                    direction={{ base: 'column', md: 'row' }}
+                  >
+                    <Text fontSize="sm" fontWeight={700} whiteSpace="nowrap">
+                      Status mix
+                    </Text>
+                    <Flex flex={1} h="12px" borderRadius="6px" overflow="hidden" gap="3px" role="img" aria-label="Products by status">
+                      {mix.filter((m) => m.n > 0).map((m) => (
+                        <Box key={m.label} flex={m.n} bg={m.color} />
+                      ))}
+                    </Flex>
+                    <HStack spacing={4} fontSize="13px" color="gray.500" flexWrap="wrap">
+                      {mix.map((m) => (
+                        <Text key={m.label} whiteSpace="nowrap">
+                          <Text as="b" color={colors.headingColor}>
+                            {m.n}
+                          </Text>{' '}
+                          {m.label}
+                        </Text>
+                      ))}
+                    </HStack>
+                  </Flex>
+                )}
+
+                {/* Filters and controls */}
                 <Flex
+                  bg={colors.cardBg}
+                  borderWidth="1px"
+                  borderColor={colors.borderColor}
+                  borderRadius="xl"
+                  boxShadow="card"
+                  p={{ base: 3, md: 3.5 }}
                   direction={{ base: 'column', md: 'row' }}
-                  gap={4}
+                  gap={3}
                   align={{ base: 'stretch', md: 'center' }}
                   justify="space-between"
                 >
-                  <HStack spacing={{ base: 2, sm: 4 }} flex={1} flexWrap="wrap" rowGap={2}>
-                    <InputGroup maxW={{ base: '100%', md: '300px' }} flexBasis={{ base: '100%', sm: 'auto' }}>
-                      <InputLeftElement pointerEvents="none">
-                        <FiSearch color="gray" />
+                  <HStack spacing={2} flex={1} flexWrap="wrap" rowGap={2}>
+                    <InputGroup maxW={{ base: '100%', md: '320px' }} flexBasis={{ base: '100%', sm: 'auto' }}>
+                      <InputLeftElement pointerEvents="none" color="gray.400">
+                        <FiSearch />
                       </InputLeftElement>
                       <Input
-                        placeholder="Search products..."
+                        placeholder="Search by name, code or owner"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         bg={colors.subtleBg}
-                        border="1px"
-                        borderColor={colors.borderColor}
-                        _focus={{ borderColor: 'blue.500', boxShadow: '0 0 0 1px var(--chakra-colors-blue-500)' }}
                         aria-label="Search products"
                       />
                     </InputGroup>
 
                     <Menu closeOnSelect>
-                      <MenuButton as={Button} rightIcon={<FiChevronDown />} variant="outline">
-                        <HStack>
-                          <FiFilter />
-                          <Text>Filter</Text>
-                        </HStack>
+                      <MenuButton as={Button} rightIcon={<FiChevronDown />} variant="outline" leftIcon={<FiFilter />}>
+                        Filter
                       </MenuButton>
                       <Portal>
                         <MenuList zIndex="popover">
-                        <MenuOptionGroup type="radio" value={filterStatus} onChange={setFilterStatus}>
-                          {FILTER_OPTIONS.map((o) => (
-                            <MenuItemOption key={o.value} value={o.value}>
-                              {o.label}
-                            </MenuItemOption>
-                          ))}
-                        </MenuOptionGroup>
+                          <MenuOptionGroup type="radio" value={filterStatus} onChange={setFilterStatus}>
+                            {FILTER_OPTIONS.map((o) => (
+                              <MenuItemOption key={o.value} value={o.value}>
+                                {o.label}
+                              </MenuItemOption>
+                            ))}
+                          </MenuOptionGroup>
                         </MenuList>
                       </Portal>
                     </Menu>
@@ -734,64 +825,90 @@ export default function Dashboard({ user }) {
                       </MenuButton>
                       <Portal>
                         <MenuList zIndex="popover">
-                        <MenuOptionGroup type="radio" value={sortBy} onChange={setSortBy}>
-                          {SORT_OPTIONS.map((o) => (
-                            <MenuItemOption key={o.value} value={o.value}>
-                              {o.label}
-                            </MenuItemOption>
-                          ))}
-                        </MenuOptionGroup>
+                          <MenuOptionGroup type="radio" value={sortBy} onChange={setSortBy}>
+                            {SORT_OPTIONS.map((o) => (
+                              <MenuItemOption key={o.value} value={o.value}>
+                                {o.label}
+                              </MenuItemOption>
+                            ))}
+                          </MenuOptionGroup>
                         </MenuList>
                       </Portal>
                     </Menu>
                   </HStack>
 
                   <HStack spacing={2} justify={{ base: 'flex-end', md: 'initial' }}>
+                    {isWide && (
+                      <HStack spacing={0} borderWidth="1px" borderColor={colors.borderColor} borderRadius="10px" p="3px">
+                        <Tooltip label="Table view">
+                          <IconButton
+                            size="sm"
+                            icon={<FiList />}
+                            aria-label="Table view"
+                            aria-pressed={listLayout === 'table'}
+                            variant={listLayout === 'table' ? 'solid' : 'ghost'}
+                            colorScheme={listLayout === 'table' ? 'navy' : 'gray'}
+                            onClick={() => setListLayout('table')}
+                          />
+                        </Tooltip>
+                        <Tooltip label="Card view">
+                          <IconButton
+                            size="sm"
+                            icon={<FiGrid />}
+                            aria-label="Card view"
+                            aria-pressed={listLayout === 'cards'}
+                            variant={listLayout === 'cards' ? 'solid' : 'ghost'}
+                            colorScheme={listLayout === 'cards' ? 'navy' : 'gray'}
+                            onClick={() => setListLayout('cards')}
+                          />
+                        </Tooltip>
+                      </HStack>
+                    )}
                     <Menu>
                       <Tooltip label="Export Data">
                         <MenuButton as={IconButton} icon={<FiDownload />} variant="outline" aria-label="Export Data" />
                       </Tooltip>
                       <Portal>
                         <MenuList zIndex="popover">
-                        <MenuGroup title={`Products (${productsToShow.length} shown)`}>
-                          <MenuItem onClick={() => handleExport('csv')}>Download CSV</MenuItem>
-                          <MenuItem onClick={() => handleExport('json')}>Download JSON</MenuItem>
-                        </MenuGroup>
-                        <MenuDivider />
-                        <MenuGroup title="Buying inquiries">
-                          <MenuItem onClick={() => handleExport('inquiries')}>Download CSV</MenuItem>
-                        </MenuGroup>
+                          <MenuGroup title={`Products (${productsToShow.length} shown)`}>
+                            <MenuItem onClick={() => handleExport('csv')}>Download CSV</MenuItem>
+                            <MenuItem onClick={() => handleExport('json')}>Download JSON</MenuItem>
+                          </MenuGroup>
+                          <MenuDivider />
+                          <MenuGroup title="Buying inquiries">
+                            <MenuItem onClick={() => handleExport('inquiries')}>Download CSV</MenuItem>
+                          </MenuGroup>
                         </MenuList>
                       </Portal>
                     </Menu>
                     <Tooltip label="Share">
                       <IconButton icon={<FiShare2 />} variant="outline" aria-label="Share" onClick={handleShareSummary} />
                     </Tooltip>
-                    <Button leftIcon={<FiPlus />} colorScheme="blue" size="md" onClick={addModal.onOpen}>
+                    <Button leftIcon={<FiPlus />} colorScheme="blue" onClick={addModal.onOpen} display={{ base: 'inline-flex', md: 'none' }}>
                       Add Product
                     </Button>
                   </HStack>
                 </Flex>
-              </Card>
 
-              {renderProducts()}
-            </>
-          )}
+                {renderProducts()}
+              </>
+            )}
 
-          {currentView === 'analytics' && (
-            <AnalyticsView
-              products={products}
-              myProducts={myProducts}
-              inquiries={inquiries}
-              userEmail={user.email}
-              colors={colors}
-              chainConfig={chainConfig}
-            />
-          )}
+            {currentView === 'analytics' && (
+              <AnalyticsView
+                products={products}
+                myProducts={myProducts}
+                inquiries={inquiries}
+                userEmail={user.email}
+                colors={colors}
+                chainConfig={chainConfig}
+              />
+            )}
 
-          {currentView === 'partners' && <PartnersView colors={colors} refreshKey={partnersRefresh} />}
-        </VStack>
-      </Container>
+            {currentView === 'partners' && <PartnersView colors={colors} refreshKey={partnersRefresh} />}
+          </VStack>
+        </Container>
+      </Box>
 
       {/* Modals (each rendered exactly once) */}
       <TransferModal
@@ -835,6 +952,14 @@ export default function Dashboard({ user }) {
         chainConfig={chainConfig}
         onShare={handleShareProduct}
         onRetryAnchor={handleRetryAnchor}
+        busyAction={detailsProduct ? busy[detailsProduct.id] : null}
+        offers={detailsProduct ? offersByProduct.get(detailsProduct.id) : undefined}
+        hasPendingInquiry={detailsProduct ? pendingInquiryProductIds.has(detailsProduct.id) : false}
+        onUpdateStatus={handleUpdateStatus}
+        onTransfer={openTransfer}
+        onDelete={openDelete}
+        onInquire={openInquiry}
+        onRespond={handleRespond}
       />
       <ProfileModal
         isOpen={profileModal.isOpen}

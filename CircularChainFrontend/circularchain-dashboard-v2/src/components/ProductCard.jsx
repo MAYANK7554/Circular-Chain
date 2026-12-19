@@ -1,6 +1,5 @@
 import { memo } from 'react';
 import {
-  Badge,
   Box,
   Button,
   Card,
@@ -37,6 +36,7 @@ import {
 } from 'react-icons/fi';
 import { formatDate, getStatusColor, sameEmail } from '../lib/format';
 import { SELLABLE_STATUSES, STATUS } from '../lib/constants';
+import { ProductIcon, StatusBadge } from './Brand';
 
 function ProductCard({
   product,
@@ -70,27 +70,30 @@ function ProductCard({
   return (
     <Card
       bg={colors.cardBg}
-      shadow="lg"
+      boxShadow="card"
       borderWidth="1px"
       borderColor={colors.borderColor}
       borderRadius="xl"
       overflow="hidden"
-      transition="all 0.3s"
+      transition="border-color 0.2s"
       h="100%"
-      _hover={{
-        transform: 'translateY(-4px)',
-        shadow: '2xl',
-        borderColor: 'blue.300',
-      }}
+      _hover={{ borderColor: 'blue.200' }}
     >
       <CardHeader pb={3}>
         <Flex justifyContent="space-between" alignItems="start" gap={2}>
           <VStack align="start" spacing={2} minW={0}>
-            <HStack minW={0}>
-              <Circle size="10px" bg={`${getStatusColor(product.currentStatus)}.500`} flexShrink={0} />
-              <Heading size="md" color={colors.headingColor} wordBreak="break-word">
-                {product.productID}
-              </Heading>
+            <HStack minW={0} spacing={3}>
+              <ProductIcon product={product} />
+              <Box minW={0}>
+                <Heading size="sm" fontFamily="mono" fontWeight={500} color={colors.headingColor} wordBreak="break-word">
+                  {product.productID}
+                </Heading>
+                {product.name && (
+                  <Text fontWeight={700} noOfLines={1}>
+                    {product.name}
+                  </Text>
+                )}
+              </Box>
             </HStack>
             <VStack align="start" spacing={1} minW={0}>
               <Text fontSize="sm" color="gray.500">
@@ -104,18 +107,7 @@ function ProductCard({
             </VStack>
           </VStack>
           <VStack align="end" spacing={2} flexShrink={0}>
-            <Badge
-              colorScheme={getStatusColor(product.currentStatus)}
-              variant="solid"
-              borderRadius="full"
-              px={3}
-              py={1}
-              fontSize="xs"
-              whiteSpace="normal"
-              textAlign="center"
-            >
-              {product.currentStatus}
-            </Badge>
+            <StatusBadge status={product.currentStatus} />
             <Menu isLazy>
               <MenuButton
                 as={IconButton}
@@ -159,9 +151,6 @@ function ProductCard({
       <CardBody pt={0}>
         <VStack align="stretch" spacing={4}>
           <Box>
-            <Text fontWeight="semibold" mb={2}>
-              Status History
-            </Text>
             <Button
               size="sm"
               variant="outline"
@@ -200,7 +189,7 @@ function ProductCard({
             <>
               <HStack w="100%" spacing={2}>
                 {statusButton(STATUS.LIKE_NEW, 'Like New', { colorScheme: 'green', leftIcon: <FiCheckCircle /> })}
-                {statusButton(STATUS.REFURBISH, 'Refurbish', { colorScheme: 'yellow', leftIcon: <FiRefreshCw /> })}
+                {statusButton(STATUS.REFURBISH, 'Refurbish', { variant: 'unstyled', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', bg: '#FFF3E2', color: '#A66300', _hover: { bg: '#FFE7C4' }, leftIcon: <FiRefreshCw /> })}
               </HStack>
               <HStack w="100%" spacing={2}>
                 {statusButton(STATUS.RECYCLE, 'Recycle', {

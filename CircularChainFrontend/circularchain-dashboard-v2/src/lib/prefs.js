@@ -3,6 +3,7 @@ export const DEFAULT_PREFS = {
   defaultFilter: 'all',
   autoRefresh: true,
   notificationToasts: true,
+  listLayout: 'table', // 'table' or 'cards' on wide screens
 };
 
 const key = (uid) => `circularchain:prefs:${uid || 'anon'}`;
