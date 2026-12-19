@@ -231,19 +231,19 @@ await step('Sign in after verifying: home shows real registry numbers', async ()
   await input('Email').fill(USER.email);
   await input('Password').fill(USER.password);
   await tap('Sign In');
-  await see('Total Products', { timeout: 15000 });
+  await see('All products', { timeout: 15000 });
   await see('No recent products found.'); // "Recent Products" lists the user's own
   const text = await page.locator('body').innerText();
-  assert(/1\s*\n\s*Total Products/.test(text), `expected 1 product in total:\n${text.slice(0, 400)}`);
-  assert(/0\s*\n\s*My Products/.test(text), 'a new user should own no products');
+  assert(/1\s*\n\s*All products/.test(text), `expected 1 product in total:\n${text.slice(0, 400)}`);
+  assert(/0\s*\n\s*Your products/.test(text), 'a new user should own no products');
   assert(/1\s*\n\s*Like New/.test(text), 'the other business graded its product Like New');
   assert(!text.includes(OTHER.email), "another business's email must be masked");
   await page.screenshot({ path: `${SHOTS}/mobile-02-home.png` });
 });
 
-await step('Scanner: "Scan Product to Begin" opens the camera and a scanned QR code can be registered', async () => {
+await step('Scanner: "Scan a product" opens the camera and a scanned QR code can be registered', async () => {
   assert(FAKE_CAMERA, 'FAKE_CAMERA_Y4M is not set');
-  await tap('Scan Product to Begin');
+  await tap('Scan a product');
   await see('CircularChain Scanner');
   await see(USER.email);
   const detected = await waitForDialog(new RegExp(`QR Code Detected[\\s\\S]*${QR_PRODUCT}`), 20000);
@@ -260,11 +260,11 @@ await step('Registered product is saved as the user\'s own, from the mobile app'
 });
 
 await step('Home reloads after registering and shows the new product', async () => {
-  await see('Total Products', { timeout: 10000 });
+  await see('All products', { timeout: 10000 });
   await see(QR_PRODUCT, { timeout: 10000 });
   const text = await page.locator('body').innerText();
-  assert(/2\s*\n\s*Total Products/.test(text), 'Total Products should now be 2');
-  assert(/1\s*\n\s*My Products/.test(text), 'My Products should now be 1');
+  assert(/2\s*\n\s*All products/.test(text), 'All products should now be 2');
+  assert(/1\s*\n\s*Your products/.test(text), 'Your products should now be 1');
 });
 
 await step('Tapping a product opens its details and history', async () => {
@@ -277,7 +277,7 @@ await step('Tapping a product opens its details and history', async () => {
   }
   await page.screenshot({ path: `${SHOTS}/mobile-05-product.png` });
   await page.getByLabel('Back').filter({ visible: true }).first().click();
-  await see('Total Products', { timeout: 10000 });
+  await see('All products', { timeout: 10000 });
 });
 
 await step('Scanner: scanning the same code again explains it already exists', async () => {
@@ -306,7 +306,7 @@ await step('Scanner: View History shows the product timeline', async () => {
 await step('Sign out: asks first, then returns to sign in', async () => {
   noNewDialogs();
   await tap('Home'); // the sign-out button is in the Home header
-  await see('Total Products');
+  await see('All products');
   await page.getByLabel('Sign out').filter({ visible: true }).first().click();
   await waitForDialog(/sign out of CircularChain/);
   await see('Welcome Back', { timeout: 10000 });

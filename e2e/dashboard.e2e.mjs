@@ -120,11 +120,25 @@ const ids = {};
 
 
 // ------------------------------------------------------------------ alice
+await step('Landing: signed-out visitors see the product page with sign-in buttons', async () => {
+  const { page } = await newUserPage('visitor');
+  await page.goto(BASE);
+  await page.getByRole('heading', { name: 'Give every returned product a history buyers can trust' }).waitFor();
+  await page.getByRole('heading', { name: 'An app for each step of a return' }).waitFor();
+  assert((await page.getByRole('button', { name: 'Register your store' }).count()) >= 2, 'register buttons present');
+  await page.getByRole('button', { name: 'Sign in with Google' }).waitFor();
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({ path: `${SHOTS}/00-landing.png`, fullPage: true });
+  await page.context().close();
+});
+
 await step('Login: Alice signs in and sees an empty dashboard', async () => {
   await signIn(alice, ALICE);
   await alice.getByRole('heading', { name: 'Dashboard' }).waitFor();
   await alice.getByText('Welcome back, Alice Tester!').waitFor();
   await alice.getByText("You haven't registered any products yet.").waitFor();
+  // Wide screens default to the table; the card steps below switch to cards (remembered across reloads).
+  await alice.getByRole('button', { name: 'Card view' }).click();
   // Nobody else has products yet either, so there is nothing to point her to.
   assert((await alice.getByRole('button', { name: 'View all products' }).count()) === 0, 'no "View all products" when nothing exists');
   await alice.screenshot({ path: `${SHOTS}/01-empty-dashboard.png` });
@@ -214,6 +228,31 @@ await step('View Details: modal shows owner, history and honest off-chain status
   await alice.waitForTimeout(500);
 });
 
+await step('Table view: rows open a side panel with status actions', async () => {
+  await alice.getByRole('button', { name: 'Table view' }).click();
+  const rows = alice.getByTestId('product-row');
+  await rows.first().waitFor();
+  assert((await rows.count()) === 2, `expected 2 rows, got ${await rows.count()}`);
+  const row = rows.filter({ hasText: 'LAPTOP-001' });
+  await row.getByText('ThinkPad X1').waitFor();
+  await row.locator('.chakra-badge', { hasText: 'Like New' }).waitFor();
+  await alice.screenshot({ path: `${SHOTS}/04b-table-view.png` });
+  await row.getByText('ThinkPad X1').click();
+  const panel = alice.getByRole('dialog');
+  await panel.getByText('Inspection result').waitFor();
+  assert(await panel.getByRole('button', { name: 'Like New' }).isDisabled(), 'current status is not selectable');
+  assert(await panel.getByRole('button', { name: 'Refurbish' }).isEnabled(), 'other statuses are selectable');
+  await panel.getByRole('button', { name: 'Transfer ownership' }).waitFor();
+  await alice.screenshot({ path: `${SHOTS}/04c-side-panel.png` });
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await panel.waitFor({ state: 'detached' });
+  await row.getByRole('button', { name: 'Actions for LAPTOP-001' }).click();
+  await alice.getByRole('menuitem', { name: 'Transfer ownership' }).waitFor();
+  await alice.keyboard.press('Escape');
+  await alice.getByRole('button', { name: 'Card view' }).click();
+  await card(alice, 'LAPTOP-001').waitFor();
+});
+
 await step('Search, filter and sort', async () => {
   await setSearch(alice, 'qr-sku');
   await card(alice, 'QR-SKU-777').waitFor();
@@ -269,11 +308,10 @@ await step('Bob signs in; empty dashboard points him to All Products, which show
   // A new account with no products is pointed at everyone else's instead of an empty page.
   await bob.getByText("You haven't registered any products yet.").waitFor();
   await bob.getByText(/products are registered by other businesses\./).waitFor();
+  await bob.getByRole('button', { name: 'Card view' }).click();
   await bob.getByRole('button', { name: 'View all products' }).click();
   await bob.getByRole('heading', { name: 'All Products' }).waitFor();
-  await bob.getByRole('button', { name: 'Open menu' }).click();
   await bob.getByRole('button', { name: /^Dashboard/ }).click();
-  await bob.getByRole('button', { name: 'Open menu' }).click();
   await bob.getByRole('button', { name: /^Products/ }).click();
   await bob.getByRole('heading', { name: 'All Products' }).waitFor();
   const c = card(bob, 'LAPTOP-001');
@@ -344,8 +382,7 @@ await step('Notifications: Alice gets a badge and opens the inquiry from it', as
   await dialog.getByText('Phone: +91 98765 43210').waitFor();
   await dialog.getByRole('button', { name: 'Close' }).click();
   await alice.getByRole('button', { name: 'Notifications', exact: true }).waitFor(); // badge cleared
-  await alice.getByRole('button', { name: 'Open menu' }).click();
-  await alice.getByRole('button', { name: /Buying Inquiries/ }).click();
+  await alice.getByRole('button', { name: /Buying inquiries/ }).click();
 });
 
 await step('Inquiries: Alice accepts; buttons disappear and response shows', async () => {
@@ -373,7 +410,6 @@ await step('Decline flow: Bob inquires about QR product after it is refurbishabl
   await card(alice, 'QR-SKU-777').getByRole('button', { name: 'Refurbish' }).click();
   await toastText(alice, 'Needs Refurbishment').waitFor();
   await bob.reload();
-  await bob.getByRole('button', { name: 'Open menu' }).click();
   await bob.getByRole('button', { name: /^Products/ }).click();
   await card(bob, 'QR-SKU-777').getByRole('button', { name: 'Send Buying Inquiry' }).click();
   const d = bob.getByRole('dialog');
@@ -381,8 +417,7 @@ await step('Decline flow: Bob inquires about QR product after it is refurbishabl
   await d.getByRole('button', { name: 'Send Inquiry' }).click();
   await toastText(bob, 'Inquiry Sent Successfully').waitFor();
   await alice.reload();
-  await alice.getByRole('button', { name: 'Open menu' }).click();
-  await alice.getByRole('button', { name: /Buying Inquiries/ }).click();
+  await alice.getByRole('button', { name: /Buying inquiries/ }).click();
   const dialog = alice.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Decline' }).click();
   await toastText(alice, 'Inquiry declined successfully').waitFor();
@@ -418,7 +453,6 @@ await step('Transfer: Bob owns it now, can manage it, and was notified', async (
 });
 
 await step('Partners: Alice sees Bob with transfer and inquiry counts', async () => {
-  await alice.getByRole('button', { name: 'Open menu' }).click();
   await alice.getByRole('button', { name: 'Partners' }).click();
   await alice.getByRole('heading', { name: 'Partners' }).waitFor();
   const row = alice.getByRole('row', { name: /bob@example.com/ });
@@ -429,7 +463,6 @@ await step('Partners: Alice sees Bob with transfer and inquiry counts', async ()
 });
 
 await step('Analytics: real figures and off-chain disclosure', async () => {
-  await alice.getByRole('button', { name: 'Open menu' }).click();
   await alice.getByRole('button', { name: 'Analytics' }).click();
   await alice.getByRole('heading', { name: 'Analytics' }).waitFor();
   await alice.getByText('Blockchain anchoring is not configured on the server').waitFor();
@@ -463,8 +496,7 @@ await step('Settings/Preferences: saved defaults apply and persist across reload
 });
 
 await step('Help & Support: FAQ and live system status', async () => {
-  await alice.getByRole('button', { name: 'Open menu' }).click();
-  await alice.getByRole('button', { name: 'Help & Support' }).click();
+  await alice.getByRole('button', { name: 'Help', exact: true }).click();
   const dialog = alice.getByRole('dialog');
   await dialog.getByText('API online').waitFor();
   await dialog.getByText('Off-chain mode').waitFor();
@@ -474,9 +506,7 @@ await step('Help & Support: FAQ and live system status', async () => {
 });
 
 await step('Dark mode toggle', async () => {
-  await alice.getByRole('button', { name: 'Open menu' }).click();
   await alice.getByRole('button', { name: 'Dashboard' }).click();
-  await alice.getByRole('button', { name: 'Open menu' }).click();
   await alice.locator('label[for="dark-mode"]').click();
   await alice.waitForTimeout(300);
   const mode = await alice.evaluate(() => document.documentElement.dataset.theme);
@@ -484,7 +514,6 @@ await step('Dark mode toggle', async () => {
   await alice.keyboard.press('Escape');
   await alice.waitForTimeout(400);
   await alice.screenshot({ path: `${SHOTS}/08-dark.png` });
-  await alice.getByRole('button', { name: 'Open menu' }).click();
   await alice.locator('label[for="dark-mode"]').click();
   await alice.keyboard.press('Escape');
 });
@@ -506,8 +535,9 @@ await step('Delete: confirm dialog removes QR-SKU-777 and closes its inquiry', a
 await step('Public passport: works signed-out and shows no email addresses', async () => {
   const { page } = await newUserPage('anon');
   await page.goto(`${BASE}/?passport=${ids.laptop}`);
-  await page.getByText('Digital Product Passport').waitFor();
-  await page.getByRole('heading', { name: 'LAPTOP-001' }).waitFor();
+  await page.getByText('Public product passport').waitFor();
+  await page.getByRole('heading', { name: 'ThinkPad X1' }).waitFor();
+  await page.getByText('LAPTOP-001', { exact: true }).waitFor();
   await page.getByText('Ownership transferred').waitFor();
   const text = await page.locator('body').innerText();
   assert(!text.includes('@'), 'no emails on public page');
