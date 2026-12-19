@@ -411,7 +411,6 @@ export default function Landing({ onSignIn, isSigningIn }) {
       <Container maxW="7xl" as="footer" mt={20}>
         <Flex borderTop="1px solid #E3E8F0" py={8} align="center" justify="space-between" gap={4} wrap="wrap" fontSize="sm" color="#6B7A96">
           <Logo size={26} fontSize="md" />
-          <Text>Built for the Walmart Sparkathon</Text>
           <Link href={GITHUB_URL} isExternal>
             View on GitHub
           </Link>
