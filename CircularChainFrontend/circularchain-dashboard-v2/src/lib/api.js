@@ -9,6 +9,16 @@ const configured = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '
 export const API_URL = configured || (import.meta.env.DEV ? 'http://localhost:3001' : '');
 export const apiConfigured = Boolean(API_URL);
 
+/**
+ * Wake the API without waiting for it. Free hosting puts the server to sleep when
+ * idle, so the site calls this once on load: by the time a visitor signs in or
+ * opens a product, the server has usually finished starting.
+ */
+export function wakeServer() {
+  if (!apiConfigured || typeof fetch !== 'function') return;
+  fetch(`${API_URL}/api/health`, { method: 'GET', mode: 'cors', cache: 'no-store', keepalive: true }).catch(() => {});
+}
+
 export const api = axios.create({
   baseURL: `${API_URL}/api`,
   // Free hosting tiers sleep when idle; the first request can take ~a minute.
